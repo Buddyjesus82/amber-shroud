@@ -1,6 +1,11 @@
 @import url('https://fonts.googleapis.com/css2?family=Caveat:wght@500;700&family=Cinzel:wght@500;700&family=Kalam:wght@400;700&family=Outfit:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap');
 
 :root {
+  /* Visible frame. JS in frame.ts overwrites --frame-h with visualViewport.height.
+     100svh is the CSS fallback so a first paint is not taller than the toolbar-visible viewport. */
+  --frame-h: 100svh;
+  --frame-top: 0px;
+  --frame-left: 0px;
   --ink: #0c0704;
   --ink-2: #160d08;
   --panel: #1a1009;
@@ -33,7 +38,11 @@ body,
   margin: 0;
   height: 100%;
   height: 100dvh;
+  height: 100svh;
+  height: var(--frame-h, 100svh);
   max-height: 100dvh;
+  max-height: 100svh;
+  max-height: var(--frame-h, 100svh);
   overflow: hidden;
 }
 
@@ -48,6 +57,9 @@ body {
 #root {
   display: grid;
   place-items: center;
+  position: fixed;
+  top: var(--frame-top, 0px);
+  left: var(--frame-left, 0px);
   width: 100%;
   background-image:
     linear-gradient(180deg, rgba(7, 4, 2, 0.35), rgba(7, 4, 2, 0.85)),
@@ -61,6 +73,8 @@ body {
   height: 100%;
   max-width: 100vw;
   max-height: 100dvh;
+  max-height: 100svh;
+  max-height: var(--frame-h, 100svh);
   background: linear-gradient(180deg, #140c07 0%, #0c0704 100%);
   display: flex;
   flex-direction: column;
@@ -71,8 +85,8 @@ body {
 
 @media (min-aspect-ratio: 3/4) {
   .screen {
-    width: min(100vw, calc(100dvh * 430 / 780));
-    height: min(100dvh, calc(100vw * 780 / 430));
+    width: min(100vw, calc(var(--frame-h, 100svh) * 430 / 780));
+    height: min(var(--frame-h, 100svh), calc(100vw * 780 / 430));
     border-radius: 18px;
   }
 }

@@ -8,7 +8,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v259'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v259'"), 'build v259')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v260'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v260'"), 'build v259')
 
 const at = (door: GameState['door'], sceneId: string, flags: Record<string, unknown> = {}): GameState => {
   const g = newGame(door)

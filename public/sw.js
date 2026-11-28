@@ -1,4 +1,4 @@
-const CACHE = 'amber-shroud-v259'
+const CACHE = 'amber-shroud-v260'
 const SCOPE = self.location.pathname.replace(/sw\.js$/, '')
 
 self.addEventListener('install', (event) => {
