@@ -4770,8 +4770,10 @@ function assertHelpResolves(s: GameState, where: string) {
     assert(!/clearSave|clearAllSaves|newGame|flushSave/.test(titleBlock), 'New game / Watch the intro never write or clear a save')
   }
   const intro = readFileSync('src/components/IntroCards.tsx', 'utf8')
-  assert(intro.includes('data-intro-skip') && !intro.includes('data-intro-next') && !/>\s*Back\s*</.test(intro), 'intro auto-plays: Skip only, no Next or Back')
+  assert(intro.includes('data-intro-skip') && intro.includes('data-intro-next') && intro.includes('>Next<') && !/>\s*Back\s*</.test(intro), 'intro has Skip and Next, no Back')
   assert(intro.includes('data-intro-stage') && intro.includes('setPaused((p) => !p)') && intro.includes('OPEN_TAP_GUARD_MS'), 'tapping the intro pauses and resumes')
+  assert(intro.includes('swallowClick') && intro.includes('goNext()') && intro.includes('SWIPE_MIN_PX') && intro.includes('e.stopPropagation()'), 'swipe left or Next advances and does not toggle pause')
+  assert(intro.includes('Tap to pause · swipe left or Next for the next scene.') && intro.includes('Paused · tap to resume'), 'intro hints')
   assert(!/visibilityState|document\.hidden|onAnimationEnd|onTransitionEnd|onLoad/.test(intro), 'intro clock never waits on visibility, CSS events, or image loads')
   assert(intro.includes('performance.now()') && intro.includes('MAX_STEP_MS') && intro.includes('OPEN_TAP_GUARD_MS'), 'intro clock is elapsed-time based, clamped, and ignores the opening tap')
   assert(/useState\(false\)/.test(intro.slice(intro.indexOf('const [paused'), intro.indexOf('const [paused') + 60)), 'intro does not start paused')
@@ -4808,7 +4810,7 @@ function assertHelpResolves(s: GameState, where: string) {
   for (const c of INTRO_CARDS) {
     const ms = introCardMs(c)
     assert(introReadMs(c) >= 5400, `intro scene ${c.id} keeps at least the old reading time`)
-    assert(ms - INTRO_TEXT_IN_MS - introReadMs(c) >= 4000 && INTRO_HOLD_MS >= 4000, `intro scene ${c.id} holds 4 s+ after reading before the crossfade`)
+    assert(ms - INTRO_TEXT_IN_MS - introReadMs(c) === 2500 && INTRO_HOLD_MS === 2500, `intro scene ${c.id} holds 2.5 s after reading before the crossfade`)
     assert(introMotionMs(c) <= ms - INTRO_HOLD_MS, `intro scene ${c.id} picture is still during the hold`)
     assert(ms >= 12000 && ms <= 18000, `intro scene ${c.id} plays 12-18 s (${ms})`)
   }

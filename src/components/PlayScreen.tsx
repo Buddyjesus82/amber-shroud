@@ -389,16 +389,25 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
   const showDo = !hideDoBox(state)
 
   const scrolledScene = useRef(state.sceneId)
+  const wasHeld = useRef(false)
   useEffect(() => {
     const story = storyRef.current
     if (!story) return
-    const resultCard = held ? story.querySelector('.result-flash') : null
-    if (resultCard instanceof HTMLElement) {
-      scrolledScene.current = state.sceneId
-      story.scrollTo({ top: Math.max(0, resultCard.offsetTop - 12) })
+    // A held result is shown on the new sceneId, scrolled to the result card. Continue
+    // clears the hold but leaves scrolledScene already equal to that id, so a sceneId-only
+    // check would keep the mid-page scroll and hide the start of the new story.
+    if (held) {
+      wasHeld.current = true
+      const resultCard = story.querySelector('.result-flash')
+      if (resultCard instanceof HTMLElement) {
+        scrolledScene.current = state.sceneId
+        story.scrollTo({ top: Math.max(0, resultCard.offsetTop - 12) })
+      }
       return
     }
-    if (scrolledScene.current !== state.sceneId) {
+    const leftHold = wasHeld.current
+    wasHeld.current = false
+    if (leftHold || scrolledScene.current !== state.sceneId) {
       scrolledScene.current = state.sceneId
       story.scrollTo({ top: 0 })
       return
