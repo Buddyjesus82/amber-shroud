@@ -71,7 +71,7 @@ export const INTRO_TEXT_FADE_MS = 2200
 /** Text fully visible at this point in the scene. */
 export const INTRO_TEXT_IN_MS = INTRO_TEXT_DELAY_MS + INTRO_TEXT_FADE_MS
 /** After the reading time, the scene sits still and fully readable this long before the crossfade. */
-export const INTRO_HOLD_MS = 4000
+export const INTRO_HOLD_MS = 2500
 
 /** Reading time once the text is fully in: about 5.4-9.9 s, longer for longer text. */
 export function introReadMs(card: IntroCard): number {
@@ -85,7 +85,7 @@ export function introMotionMs(card: IntroCard): number {
 
 /**
  * How long a scene plays before the crossfade to the next one begins, ms:
- * text fades in, reading time, then a still 4 s hold.
+ * text fades in, reading time, then a still 2.5 s hold.
  */
 export function introCardMs(card: IntroCard): number {
   return introMotionMs(card) + INTRO_HOLD_MS

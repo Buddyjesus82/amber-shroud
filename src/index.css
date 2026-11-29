@@ -2037,6 +2037,14 @@ h2 {
   background: var(--amber-2);
 }
 
+.intro-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.85rem;
+  flex: 0 0 auto;
+}
+
+.intro-next,
 .intro-skip {
   font-size: 0.95rem;
 }
@@ -2048,6 +2056,7 @@ h2 {
   cursor: pointer;
   outline: none;
   -webkit-tap-highlight-color: transparent;
+  touch-action: pan-y;
 }
 
 .intro-layer {
