@@ -11,7 +11,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v261'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v261'"), 'build v233')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v262'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v262'"), 'build v233')
 
 const PICKS = [
   {
@@ -60,9 +60,10 @@ const vessel = hubMapOf({ ...newGame('vessel'), sceneId: 'ch2:v-scar', chapterId
 ok(prisoner?.hubId === 'ch2p' && !prisoner.nodes.some((n) => n.sceneId.startsWith('ch2:o-') || n.sceneId.startsWith('ch2:v-')), 'the prisoner sheet is only the prisoner route')
 ok(outcast?.hubId === 'ch2o' && !outcast.nodes.some((n) => n.sceneId.startsWith('ch2:p-') || n.sceneId.startsWith('ch2:v-')), 'the outcast sheet is only the outcast route')
 ok(vessel?.hubId === 'ch2v' && !vessel.nodes.some((n) => n.sceneId.startsWith('ch2:p-') || n.sceneId.startsWith('ch2:o-')), 'the vessel sheet is only the vessel route')
-for (const id of ['ch2:v-blown', 'ch2:v-ribs', 'ch2:o-bounty', 'ch2:survivor', 'ch2:cache']) {
-  ok(![prisoner, outcast, vessel].some((sheet) => sheet?.nodes.some((n) => n.sceneId === id) && (id === 'ch2:v-blown' || id === 'ch2:v-ribs' || id === 'ch2:survivor' || id === 'ch2:cache')), `${id} stays off the sheets`)
+for (const id of ['ch2:survivor', 'ch2:cache']) {
+  ok(![prisoner, outcast, vessel].some((sheet) => sheet?.nodes.some((n) => n.sceneId === id)), `${id} stays off the sheets`)
 }
+ok(vessel?.nodes.some((n) => n.sceneId === 'ch2:v-blown') && vessel?.nodes.some((n) => n.sceneId === 'ch2:v-ribs'), 'v262: Cover Blown and The Collapse are climb anchors on the Vessel sheet')
 ok(outcast?.nodes.some((n) => n.sceneId === 'ch2:o-bounty'), 'the bounty is a place on the outcast sheet, not a skipped beat')
 
 function at(door: GameState['door'], sceneId: GameState['sceneId'], flags: GameState['flags'] = {}): GameState {

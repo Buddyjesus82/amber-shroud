@@ -5393,6 +5393,27 @@ for (const [door, sceneId, hubId] of [['prisoner', 'camp:tower', 'camp04'], ['ou
   assert(GE.interpret(yard, 'go to the pens').sceneId === 'camp:cages', 'typed "go to the pens" walks there')
   assert(GE.interpret(yard, 'walk to the vents').sceneId === 'camp:vents', 'typed "walk to the vents" walks to the vents, not the Wire')
   assert(!/Running without a heading/.test(GE.interpret(yard, 'go to skiff bay').flash ?? ''), '"go to X" is never read as an aimless run')
+
+  // Chapter 2 keeps hubId empty, so typed go must use the chapter sheet (hubMapOf), not HUB_MAPS[hubId].
+  {
+    let hounds = GE.applyEffect(GE.chapterTwoFromCode('outcast'), { goto: 'ch2:o-hounds', flag: { drillPast: true, spireKey: true } })
+    assert(hounds.hubId == null && hounds.sceneId === 'ch2:o-hounds', 'Ch2 Outcast at Hounds keeps hubId empty')
+    assert(GE.visibleChoices(hounds).some((c) => c.id === 'on' && c.effects.goto === 'ch2:o-abyss'), 'Go on from Hounds is a real road to the Foot')
+    const stilts = GE.interpret(hounds, 'go to stilts')
+    assert(stilts.sceneId === 'ch2:o-hounds', 'no road from Hounds back to the stilts')
+    assert(/No road from Drills and Hounds to Ossa's Stilt-Walk/.test(stilts.flash ?? ''), 'typed "go to stilts" uses the same line as a map tap')
+    assert(!/Running without a heading/.test(stilts.flash ?? ''), 'a named Ch2 stop is never an aimless run')
+    const hermit = GE.interpret(hounds, 'go to the hermit')
+    assert(hermit.sceneId === 'ch2:o-hounds' && /The Sifter Hermit/.test(hermit.flash ?? ''), 'typed "go to the hermit" names the missing road')
+    const ridge = GE.interpret(hounds, 'go to the ridge')
+    assert(ridge.sceneId === 'ch2:o-hounds' && /Outpost Ridge/.test(ridge.flash ?? ''), 'typed "go to the ridge" names the missing road')
+    assert(GE.interpret(hounds, 'go to the foot').sceneId === 'ch2:o-abyss', 'typed "go to the foot" walks the connected road')
+    assert(GE.interpret(hounds, "go to the spine root's foot").sceneId === 'ch2:o-abyss', "the longer name wins over Spine Root")
+    assert(GE.interpret(hounds, 'walk to the foot').sceneId === 'ch2:o-abyss', 'typed walk to the foot also walks')
+    assert(/already at Drills and Hounds/.test(GE.interpret(hounds, 'go to hounds').flash ?? ''), 'typed go to here stays put')
+    const pDrill = GE.applyEffect(GE.chapterTwoFromCode('prisoner'), { goto: 'ch2:p-drillrun', flag: { drillPast: true } })
+    assert(GE.interpret(pDrill, 'go to the foot').sceneId === 'ch2:p-abyss', 'Prisoner Ch2 typed go uses the chapter sheet')
+  }
   const full = { ...yard, items: { ...yard.items, salve: 1 } } as GameState
   const bound = GE.bindSalve(full)
   assert(bound.items.salve === 1 && bound.flash === GE.SALVE_FULL_HEALTH, 'salve is kept at full Health with a plain line')

@@ -368,10 +368,6 @@ Greg sees the gold dust on you and steps back. 'Seeker business goes through. Se
 
 "'Before she has you, I check you. That's my job now.'"`,
     variants: drillVariants,
-    intents: [
-      { tags: ['bone market', 'market', 'varro'], reply: '', effects: { flag: { ch2TownFrom: 'ch2:v-outpost' }, goto: 'maw:market' } },
-      { tags: ['ossa', 'stilt', 'where is ossa'], reply: '', effects: { flag: { ch2TownFrom: 'ch2:v-outpost' }, goto: 'maw:stilt' } },
-    ],
     choices: [
       {
         id: 'take-map',
@@ -392,8 +388,6 @@ Greg sees the gold dust on you and steps back. 'Seeker business goes through. Se
       { id: 'stair', label: "Oram's lower stair", tone: 'hunger', show: { flagUnset: 'spireKey' }, enable: { all: [{ flag: 'cupPassed' }, { any: [{ flag: 'vexFreed' }, { flag: 'crateKey' }] }] }, locked: 'Needs: the test passed, and the Hollow or the crate key', effects: { goto: 'ch2:v-stair' } },
       ...siphonSpotRows({ id: 'locker', label: 'Open the transit locker', sub: 'Stamped for the Silt-Bay Docks.' }, unblown, SIPHON_VESSEL, 'locker'),
       { id: 'run', label: 'Run', tone: 'danger', show: blown, effects: { goto: 'ch2:v-blown' } },
-      { id: 'market', label: 'Bone Market', tone: 'quiet', show: unblown, effects: { flag: { ch2TownFrom: 'ch2:v-outpost' }, goto: 'maw:market' } },
-      { id: 'stilt', label: 'Stilt Shade', tone: 'quiet', show: unblown, effects: { flag: { ch2TownFrom: 'ch2:v-outpost' }, goto: 'maw:stilt' } },
     ],
   },
   {
@@ -490,16 +484,11 @@ The Hollow stares at the cup on your belt. 'They hung one of those on me once. I
     kind: 'story',
     title: "Oram's Lower Stair",
     body: "Oram's marks again, Seeker-sealed. The seal answers the crate key, or the Hollow's hand on the stone.",
-    intents: [
-      { tags: ['bone market', 'market', 'varro'], reply: '', effects: { flag: { ch2TownFrom: 'ch2:v-stair' }, goto: 'maw:market' } },
-      { tags: ['ossa', 'stilt', 'where is ossa'], reply: '', effects: { flag: { ch2TownFrom: 'ch2:v-stair' }, goto: 'maw:stilt' } },
-    ],
     choices: [
       ...gregWarn({ id: 'greg', label: 'Greg, in the stairwell', tone: 'danger', show: stairGreg, effects: { flag: { stairGregDone: true, ch2Fight: 'stairgreg' }, ambush: { kind: 'greg', line: "'You sold me to the lamps. Now I sell you to the dark.'" } } }),
       { id: 'down', label: 'Open the seal', tone: 'hunger', show: { not: stairGreg }, enable: { any: [{ flag: 'vexFreed' }, { flag: 'crateKey' }] }, locked: 'Needs: the Hollow or the crate key', effects: { goto: 'ch2:cache' } },
       { id: 'back', label: 'Back', tone: 'quiet', show: { all: [{ not: stairGreg }, unblown] }, effects: { goto: 'ch2:v-outpost' } },
-      { id: 'market', label: 'Bone Market', tone: 'quiet', show: { not: stairGreg }, effects: { flag: { ch2TownFrom: 'ch2:v-stair' }, goto: 'maw:market' } },
-      { id: 'stilt', label: 'Stilt Shade', tone: 'quiet', show: { not: stairGreg }, effects: { flag: { ch2TownFrom: 'ch2:v-stair' }, goto: 'maw:stilt' } },
+
     ],
   },
   {
@@ -676,11 +665,12 @@ To the center, the Main Gate: Greg's elevated turret barge squats across the mou
 To the west ridge, a fissure: the Decoy Gully. A Cartel signal-pylon stands over it, its radar dish turning, two scrap-turrets on its shoulders.
 
 Off the road, smoke rises from a drainage ditch.`,
+    variants: [{ if: { flag: 'returnAt' }, body: 'The Approach splits at a cairn of fused vertebrae.' }],
     choices: [
-      ...(Object.entries(CH2_STARTS) as [DoorId, string][]).map(([door]) => ({ id: 'gate', label: 'The Main Gate', sub: "Greg's toll.", tone: 'hunger' as const, show: { door }, effects: { goto: GREG_TOLL } })),
-      tunnelsEntry(true),
-      { id: 'gully', label: 'The Decoy Gully', effects: { goto: 'ch2:gully' } },
-      { id: 'ditch', label: 'The ditch camp', show: { any: [{ flagUnset: 'kipCodes' }, { flagUnset: 'kipFate' }] }, effects: { goto: 'ch2:ditch' } },
+      ...(Object.entries(CH2_STARTS) as [DoorId, string][]).map(([door]) => ({ id: 'gate', label: 'The Main Gate', sub: "Greg's toll.", tone: 'hunger' as const, show: { all: [{ door }, { flagUnset: 'returnAt' }] }, effects: { goto: GREG_TOLL } })),
+      { ...tunnelsEntry(true), show: { flagUnset: 'returnAt' } },
+      { id: 'gully', label: 'The Decoy Gully', show: { flagUnset: 'returnAt' }, effects: { goto: 'ch2:gully' } },
+      { id: 'ditch', label: 'The ditch camp', show: { all: [{ flagUnset: 'returnAt' }, { any: [{ flagUnset: 'kipCodes' }, { flagUnset: 'kipFate' }] }] }, effects: { goto: 'ch2:ditch' } },
     ],
   },
   // ── v171: Greg's toll at the Main Gate (spec: ch2-greg-toll.md) ──
