@@ -15,6 +15,8 @@ import {
   MASKED_BLOCK_LINE, MASKED_BOOTS_LINE, MASKED_CHASE_LINE, MASKED_DROP_LINE, MASKED_FLAKE_LINE, MASKED_GAP, MASKED_GLIMPSE_LINE, MASKED_GLIMPSE_LINES_EXTRA,
   MASKED_CHAPTER_ODDS, MASKED_INTERRUPT_LINE, MASKED_INTERRUPT_ODDS, MASKED_ODDS, MASKED_STRIKE_LINE, MASKED_WALKS, MASKED_TAKE_DROP_LINE, MASKED_TOLL_LINE, MASKED_WAIT_LINE, MASKED_WALKS_OFF_LINE,
 } from './maskedLines'
+import { FACE_LINE, HAND_LINE, LIFT_LINE, MARK_LINES, MARK_ROW, NOT_YET, SET1_SCENES, SET2_SCENES, SET3_SCENE, SET4_SCENES, SPIRE_SAID } from './maskedBeatLines'
+export * from './maskedBeatLines'
 
 const ALL_LINES = [
   MASKED_GLIMPSE_LINE,
@@ -29,12 +31,23 @@ const ALL_LINES = [
   MASKED_WALKS_OFF_LINE,
   MASKED_CHASE_LINE,
   MASKED_WAIT_LINE,
+  // v266: the set-piece beats.
+  HAND_LINE,
+  LIFT_LINE,
+  FACE_LINE,
+  SPIRE_SAID,
+  ...Object.values(MARK_LINES),
 ]
 
 /** v164: the lines where he is only a small shape far off: those get the far-rise cover. Every other line of his (close, or a sign he left) keeps the portrait, and a close line wins if both are in the flash. */
 const FAR_LINES = [MASKED_GLIMPSE_LINE, ...MASKED_GLIMPSE_LINES_EXTRA, MASKED_INTERRUPT_LINE]
-export function maskedCoverKey(flash: string | undefined | null): 'masked_far' | 'masked_figure' {
+export type MaskedCover = 'masked_far' | 'masked_figure' | 'masked_hand' | 'masked_reveal' | 'masked_mark_outcast' | 'masked_mark_prisoner' | 'masked_mark_vessel'
+export function maskedCoverKey(flash: string | undefined | null): MaskedCover {
   if (!flash) return 'masked_figure'
+  // v266: the beats carry their own covers. The lift wins over everything; then the hand; then the mark.
+  if (flash.includes(LIFT_LINE) || flash.includes(SPIRE_SAID)) return 'masked_reveal'
+  if (flash.includes(HAND_LINE)) return 'masked_hand'
+  for (const door of ['outcast', 'prisoner', 'vessel'] as const) if (flash.includes(MARK_LINES[door])) return `masked_mark_${door}`
   const far = FAR_LINES.some((l) => flash.includes(l))
   const close = ALL_LINES.some((l) => !FAR_LINES.includes(l) && flash.includes(l))
   return far && !close ? 'masked_far' : 'masked_figure'
@@ -83,6 +96,8 @@ export function maskedQuietScene(id: string): boolean {
 export function maskedActive(state: GameState): boolean {
   // Test hook: older walkthroughs predate him.
   if (state.flags.noMasked) return false
+  // v266: at the Spire the sightings stop. Only the reveal is left.
+  if (state.flags.maskedSpire) return false
   if (maskedQuietScene(state.sceneId)) return false
   const later = !!(state.flags.chapter1Done || state.hubId === 'redmaw')
   if (MASKED_WALKS === 'later-maps' && !later) return false
@@ -150,14 +165,38 @@ export function maskedBody(): string {
   return MASKED_BLOCK_LINE
 }
 
-export function maskedChoices(fightFx: Choice['effects']): Choice[] {
+/** v266: which set-piece block is on screen, if any. */
+export type MaskedBeat = 'mirror' | 'notyet' | 'spire'
+export function maskedBeat(state: Pick<GameState, 'flags'>): MaskedBeat | null {
+  const b = state.flags.maskedBeat
+  return b === 'mirror' || b === 'notyet' || b === 'spire' ? b : null
+}
+
+export function maskedChoices(fightFx: Choice['effects'], state?: Pick<GameState, 'flags'>): Choice[] {
+  const beat = state ? maskedBeat(state) : null
+  const clear = ['maskedHere', 'maskedBeat']
+  const wait: Choice = {
+    id: 'masked-wait',
+    label: 'Wait for him to move',
+    sub: 'Costs nothing.',
+    tone: 'quiet',
+    effects: { still: true, unsetFlag: clear, flash: MASKED_WAIT_LINE },
+  }
+  // v266: the Spire. No fight, no chase: you wait, and the mask comes off.
+  if (beat === 'spire') {
+    return [{ ...wait, effects: { still: true, unsetFlag: clear, flag: { maskedRevealed: true }, flash: `${LIFT_LINE}\n\n${FACE_LINE}\n\n${SPIRE_SAID}` } }]
+  }
+  // v266: Chapter 4, "Not yet". Waiting, his hand goes to the mask's edge and stops.
+  if (beat === 'notyet') wait.effects = { ...wait.effects, flash: `${HAND_LINE}\n\n${NOT_YET}` }
+  // v266: Chapter 2, "He fights like you". The fight copies your Strike and Shell.
+  const mirror = beat === 'mirror' ? { flag: { ...(fightFx.flag ?? {}), maskedMirror: true } } : {}
   return [
     {
       id: 'masked-strike',
       label: 'Strike the masked figure',
       sub: 'Swing at him. Health takes the hits.',
       tone: 'danger',
-      effects: { ...fightFx, unsetFlag: [...(fightFx.unsetFlag ?? []), 'maskedHere'] },
+      effects: { ...fightFx, ...mirror, unsetFlag: [...(fightFx.unsetFlag ?? []), ...clear] },
     },
     {
       id: 'masked-chase',
@@ -165,17 +204,21 @@ export function maskedChoices(fightFx: Choice['effects']): Choice[] {
       sub: 'Costs 1 Health.',
       enable: { healthMin: 2 },
       locked: 'Needs: 2 Health',
-      effects: { health: -1, still: true, unsetFlag: ['maskedHere'], flash: MASKED_CHASE_LINE },
+      effects: { health: -1, still: true, unsetFlag: clear, flash: MASKED_CHASE_LINE },
     },
-    {
-      id: 'masked-wait',
-      label: 'Wait for him to move',
-      sub: 'Costs nothing.',
-      tone: 'quiet',
-      effects: { still: true, unsetFlag: ['maskedHere'], flash: MASKED_WAIT_LINE },
-    },
+    wait,
   ]
 }
+
+/** v266: the Causeway mark, once he has been seen on the ridge. */
+export function maskedMarkRow(state: GameState): Choice[] {
+  const f = state.flags
+  if (state.sceneId !== SET3_SCENE || !f.maskedSet3 || f.maskedMarkSeen || f.encounterHere || f.maskedHere) return []
+  return [{ id: 'masked-mark', label: MARK_ROW.label, tone: 'quiet', effects: { still: true, flag: { maskedMarkSeen: true }, flash: MARK_LINES[state.door] } }]
+}
+
+/** v266: the Spire reveal hook. The sealed-Spire scene (not built yet) starts it with `flag: { maskedSpire: true }`. */
+export const SPIRE_REVEAL_FLAG = 'maskedSpire'
 
 /** The Drop he leaves: a pick-up while you stand on that ground. */
 export function maskedPickup(state: GameState): Choice[] {
@@ -189,7 +232,7 @@ export function maskedPickup(state: GameState): Choice[] {
   ]
 }
 
-export type MaskedSighting = 'glimpse' | 'sign' | 'drop' | 'threat' | 'toll' | 'interrupt'
+export type MaskedSighting = 'glimpse' | 'sign' | 'drop' | 'threat' | 'toll' | 'interrupt' | 'beat'
 
 function stamp(next: GameState, how: MaskedSighting): GameState {
   const steps = Number(next.flags.sceneSteps ?? 0)
@@ -226,6 +269,14 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
     delete flags.maskedHere
     next.flags = flags
   }
+  // v266: the mirror lasts one fight.
+  if (next.flags.maskedMirror && !next.flags.encounterHere) {
+    const flags = { ...next.flags }
+    delete flags.maskedMirror
+    next.flags = flags
+  }
+  // v266: the door's opening road has been walked; its glimpse is owed until it lands.
+  if (next.sceneId === SET1_SCENES[next.door] && !next.flags.maskedSet1 && !next.flags.maskedRoadWalked) next.flags = { ...next.flags, maskedRoadWalked: true }
   const arrived = next.sceneId !== state.sceneId
   if (next.flags.downed || (next.health ?? 1) <= 0) return next
   // v159: the Prisoner's first sighting is guaranteed in the home camp, once Jaxson's job is taken.
@@ -233,6 +284,13 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
     next.flash = appendFlash(next, GLIMPSES[roll(next, 'line', GLIMPSES.length)])
     return stamp(next, 'glimpse')
   }
+  // v266: the Spire. Any effect that sets `maskedSpire` (the sealed-Spire scene, once it exists) starts the Wait-only reveal block.
+  if (next.flags.maskedSpire && !state.flags.maskedSpire && !next.flags.maskedRevealed && !next.flags.noMasked) {
+    next.flags = { ...next.flags, maskedHere: true, maskedBeat: 'spire' }
+    return stamp(next, 'beat')
+  }
+  const beat = setPiece(state, next, fx)
+  if (beat) return beat
   if (!maskedActive(next) || maskedQuietScene(state.sceneId)) return next
   // The road between a home camp and the Maw is a transition: he stays out of it.
   if (fx.homeRoad) return next
@@ -306,4 +364,45 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
   }
   next.flags = { ...next.flags, maskedHere: true }
   return stamp(next, 'threat')
+}
+
+/**
+ * v266: the four set-piece beats (Jeramie, t1340u), one per chapter, each once a run. They are guaranteed, so they skip the
+ * roll and the gap; they still wait out a fight, a hunt, a Down, or another block on that ground, and land on the next clean
+ * moment there. Never on the road home, never once the Spire has started.
+ */
+function setPiece(state: GameState, next: GameState, fx: { homeRoad?: unknown }): GameState | null {
+  const f = next.flags
+  if (f.noMasked || f.maskedSpire || fx.homeRoad) return null
+  if (f.encounterHere || f.hunterHere || f.strayHunterHere || f.maskedHere || f.downed) return null
+  if (state.flags.downed || state.flags.maskedHere) return null
+  const id = next.sceneId
+  const door = next.door
+  // Ch1: on the road. When the road's first-walk fight takes the arrival, the glimpse waits for that fight to close and lands
+  // on the road behind it (he watched it). If you leave the road without that (a run, a sneak), it lands on the next clean
+  // arrival in Chapter One.
+  const road = SET1_SCENES[door]
+  const onRoad = id === road && (!state.flags.encounterHere || state.sceneId === road)
+  const owed = !!f.maskedRoadWalked && !state.flags.encounterHere && next.sceneId !== state.sceneId && maskedActive(next) && maskedChapter(next) === 1
+  if (!f.maskedSet1 && (onRoad || owed)) {
+    next.flags = { ...f, maskedSet1: true }
+    next.flash = appendFlash(next, GLIMPSES[roll(next, 'line', GLIMPSES.length)])
+    return stamp(next, 'beat')
+  }
+  if (state.flags.encounterHere) return null
+  if (!f.maskedSet2 && id === SET2_SCENES[door]) {
+    next.flags = { ...f, maskedSet2: true, maskedHere: true, maskedBeat: 'mirror' }
+    return stamp(next, 'beat')
+  }
+  if (!f.maskedSet3 && id === SET3_SCENE) {
+    next.flags = { ...f, maskedSet3: true }
+    next.flash = appendFlash(next, MASKED_GLIMPSE_LINE)
+    return stamp(next, 'beat')
+  }
+  // The Choke-side pending ambush never reaches here: the Ribs and the Tallies are past it.
+  if (!f.maskedSet4 && SET4_SCENES.includes(id)) {
+    next.flags = { ...f, maskedSet4: true, maskedHere: true, maskedBeat: 'notyet' }
+    return stamp(next, 'beat')
+  }
+  return null
 }

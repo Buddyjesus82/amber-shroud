@@ -36,7 +36,7 @@ function actions(s: GameState): Act[] {
   return acts
 }
 
-type Tally = { arrivals: number; sights: number; kinds: Record<string, number> }
+type Tally = { arrivals: number; sights: number; beats?: number; kinds: Record<string, number> }
 const finished: Record<string, number> = {}
 function walk(key: string, start: GameState, done: (s: GameState) => boolean, cap: number, tally: Record<number, Tally>): void {
   let s = start
@@ -55,7 +55,13 @@ function walk(key: string, start: GameState, done: (s: GameState) => boolean, ca
     const t = (tally[ch] ??= { arrivals: 0, sights: 0, kinds: {} })
     if (next.sceneId !== s.sceneId) t.arrivals++
     const d = Number(next.flags.maskedSeen ?? 0) - Number(s.flags.maskedSeen ?? 0)
-    if (d > 0) { t.sights += d; const k = String(next.flags.maskedLog ?? '').slice(-1); t.kinds[k] = (t.kinds[k] ?? 0) + 1 }
+    if (d > 0) {
+      const k = String(next.flags.maskedLog ?? '').slice(-1)
+      // v266: the guaranteed set-piece beats ('b') are counted on their own line, not in his random walk.
+      if (k === 'b') t.beats = (t.beats ?? 0) + d
+      else t.sights += d
+      t.kinds[k] = (t.kinds[k] ?? 0) + 1
+    }
     stale = seen.has(next.sceneId) ? stale + 1 : 0
     seen.add(next.sceneId)
     s = next
@@ -65,11 +71,11 @@ function walk(key: string, start: GameState, done: (s: GameState) => boolean, ca
 
 const ch3Start = (door: DoorId): GameState => {
   const g = newGame(door)
-  return { ...g, sceneId: 'ch3:capture', hubId: null, chapterId: 'into-the-maw', sap: 5, items: { ...g.items, spire_key: 1, salve: 2, scrap: 2 }, flags: { ...g.flags, chapter1Done: true, chapter2Done: true, chapter1EndSeen: true, rimRoadSeen: true, ch2Started: true } } as GameState
+  return { ...g, sceneId: 'ch3:capture', hubId: null, chapterId: 'into-the-maw', sap: 5, items: { ...g.items, spire_key: 1, salve: 2, scrap: 2 }, flags: { ...g.flags, chapter1Done: true, chapter2Done: true, chapter1EndSeen: true, rimRoadSeen: true, ch2Started: true, maskedSet1: true, maskedSet2: true } } as GameState
 }
 const ch4Start = (door: DoorId): GameState => {
   const g = newGame(door)
-  return applyEffect({ ...g, sceneId: 'ch3:ossuary', hubId: 'barrow', chapterId: 'luminspire', sap: 8, health: 8, healthMax: 8, items: { ...g.items, scrap: 3 }, heat: { cartel: 2, seekers: 1, strays: 1 }, flags: { ...g.flags, chapter1Done: true, chapter2Done: true, ch2Started: true, ch3Started: true, ch3Stripped: true, ch3Out: true, ch3VaultDone: true, crosshavenGateOpen: true, barrowMap: true, causewayCrossed: true, chapter1EndSeen: true, rimRoadSeen: true, mawMap: true, mawSeen: 'rim,market,stilt,smoke,lip,tuner', wrenPromise: rnd() < 0.5 } } as GameState, { goto: rnd() < 0.5 ? 'ch4:choke' : 'ch4:turnoff', sap: -1, flag: { chapter3Done: true } })
+  return applyEffect({ ...g, sceneId: 'ch3:ossuary', hubId: 'barrow', chapterId: 'luminspire', sap: 8, health: 8, healthMax: 8, items: { ...g.items, scrap: 3 }, heat: { cartel: 2, seekers: 1, strays: 1 }, flags: { ...g.flags, chapter1Done: true, chapter2Done: true, ch2Started: true, ch3Started: true, ch3Stripped: true, ch3Out: true, ch3VaultDone: true, crosshavenGateOpen: true, barrowMap: true, causewayCrossed: true, chapter1EndSeen: true, rimRoadSeen: true, mawMap: true, mawSeen: 'rim,market,stilt,smoke,lip,tuner', maskedSet1: true, maskedSet2: true, maskedSet3: true, maskedMarkSeen: true, wrenPromise: rnd() < 0.5 } } as GameState, { goto: rnd() < 0.5 ? 'ch4:choke' : 'ch4:turnoff', sap: -1, flag: { chapter3Done: true } })
 }
 
 const per: Record<string, Record<number, Tally>> = {}
@@ -77,7 +83,8 @@ for (const door of DOORS) {
   const t: Record<number, Tally> = (per[door] = {})
   for (let r = 0; r < RUNS; r++) {
     walk(`${door} ch1`, newGame(door), (s) => !!s.flags.chapter1Done, 260, t)
-    walk(`${door} ch2`, chapterTwoFromCode(door), (s) => !!s.flags.chapter2Done || s.sceneId === 'ch2:end', 220, t)
+    // v266: each later chapter starts with the earlier chapters' set-piece beats spent, as in a real run.
+    walk(`${door} ch2`, (() => { const g = chapterTwoFromCode(door); return { ...g, flags: { ...g.flags, maskedSet1: true } } })(), (s) => !!s.flags.chapter2Done || s.sceneId === 'ch2:end', 220, t)
     walk(`${door} ch3`, ch3Start(door), (s) => !!s.flags.chapter3Done, 160, t)
     walk(`${door} ch4`, ch4Start(door), () => false, 90, t)
   }
@@ -85,7 +92,7 @@ for (const door of DOORS) {
 const all: Record<number, Tally> = {}
 for (const door of DOORS) for (const [ch, v] of Object.entries(per[door])) {
   const a = (all[+ch] ??= { arrivals: 0, sights: 0, kinds: {} })
-  a.arrivals += v.arrivals; a.sights += v.sights
+  a.arrivals += v.arrivals; a.sights += v.sights; a.beats = (a.beats ?? 0) + (v.beats ?? 0)
   for (const [k, n] of Object.entries(v.kinds)) a.kinds[k] = (a.kinds[k] ?? 0) + n
 }
 const row = (label: string, t: Record<number, Tally>, runs: number) => {
@@ -95,5 +102,6 @@ const row = (label: string, t: Record<number, Tally>, runs: number) => {
 }
 for (const door of DOORS) row(door, per[door], RUNS)
 row('all', all, RUNS * DOORS.length)
-console.log('kinds (g glimpse, s sign, d drop, t threat/block, o toll, i interrupt):', JSON.stringify([1, 2, 3, 4].map((c) => all[c]?.kinds ?? {})))
+console.log(`beats     ${[1, 2, 3, 4].map((c) => `Ch${c} ${((all[c]?.beats ?? 0) / (RUNS * DOORS.length)).toFixed(2)}`).join(' | ')} (set-pieces, on top of the random walk)`)
+console.log('kinds (g glimpse, s sign, d drop, t threat/block, o toll, i interrupt, b set-piece beat):', JSON.stringify([1, 2, 3, 4].map((c) => all[c]?.kinds ?? {})))
 console.log('chapters finished by the walker (of', RUNS, 'each):', JSON.stringify(finished))

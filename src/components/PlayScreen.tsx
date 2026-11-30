@@ -599,6 +599,10 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
         <div className="scene-art" aria-hidden="true">
           <img key={`fill:${held ? held.art : artSrc}`} className="scene-fill" src={held ? held.art : artSrc} alt="" onError={coverFallback} />
           <img key={`img:${held ? held.art : artSrc}`} className="scene-img" src={held ? held.art : artSrc} alt="" onError={coverFallback} />
+          {/* v266: the mask lifts. His masked portrait fades off the reveal underneath it. */}
+          {(held ? held.art : artSrc).includes('masked-reveal.jpg') && (
+            <img key={`lift:${held ? held.art : artSrc}`} className="scene-img mask-lift" src={`${import.meta.env.BASE_URL}covers/masked-figure.jpg?v=82`} alt="" aria-hidden="true" />
+          )}
         </div>
 
         <div className={`story${!held && COMPACT_STORY.has(scene.id) ? ' story-compact' : ''}`} ref={storyRef}>

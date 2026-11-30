@@ -132,6 +132,11 @@ export type CoverKey =
   | 'under_jaw'
   | 'masked_figure'
   | 'masked_far'
+  | 'masked_hand'
+  | 'masked_reveal'
+  | 'masked_mark_outcast'
+  | 'masked_mark_prisoner'
+  | 'masked_mark_vessel'
   | 'south_wind'
   | 'holding_cells'
   | 'prisoner_opening'
@@ -357,6 +362,12 @@ const FILES: Record<CoverKey, string> = {
   under_jaw: 'under-jaw.jpg',
   masked_figure: 'masked-figure.jpg',
   masked_far: 'masked-far.jpg',
+  // v266: the set-piece beats.
+  masked_hand: 'masked-hand.jpg',
+  masked_reveal: 'masked-reveal.jpg',
+  masked_mark_outcast: 'masked-mark-outcast.jpg',
+  masked_mark_prisoner: 'masked-mark-prisoner.jpg',
+  masked_mark_vessel: 'masked-mark-vessel.jpg',
   south_wind: 'south-wind.jpg',
   holding_cells: 'holding-cells.jpg',
   prisoner_opening: 'prisoner-opening.jpg',
@@ -621,6 +632,11 @@ export const COVER_BAND: Record<CoverKey, [number, number]> = {
   masked_figure: [0.0, 0.88],
   // v164: the far-rise glimpse. The small hooded figure on the ridge and the crest under him (figure at 0.36-0.46 of the height, ridge to about 0.6).
   masked_far: [0.15, 0.62],
+  masked_hand: [0.05, 0.8],
+  masked_reveal: [0.05, 0.8],
+  masked_mark_outcast: [0.05, 0.8],
+  masked_mark_prisoner: [0.05, 0.8],
+  masked_mark_vessel: [0.05, 0.8],
   // v165: Sybella's skiff on the Bone Wash: crane top near 0.09, the blindfold, the hull, and the runners near 0.72.
   south_wind: [0.08, 0.74],
   // The prisoner's face and both hands on the bar, the amber gap, and the wrench on the floor all sit between these two lines.
