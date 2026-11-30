@@ -170,6 +170,14 @@ export type CoverKey =
   | 'ch3_trench'
   | 'ch3_relay'
   | 'ch3_siphon'
+  | 'ch4_choke'
+  | 'ch4_toll'
+  | 'ch4_wren'
+  | 'ch4_vat'
+  | 'ch4_ribs'
+  | 'ch4_turnoff'
+  | 'ch4_haul'
+  | 'ch4_slips'
   | 'bone_wash_hunter'
   | 'jodi_tarp'
   | 'beat_escaped'
@@ -388,6 +396,14 @@ const FILES: Record<CoverKey, string> = {
   ch3_trench: 'ch3-trench.jpg',
   ch3_relay: 'ch3-relay.jpg',
   ch3_siphon: 'ch3-siphon.jpg',
+  ch4_choke: 'ch4-choke.jpg',
+  ch4_toll: 'ch4-toll.jpg',
+  ch4_wren: 'ch4-wren.jpg',
+  ch4_vat: 'ch4-vat.jpg',
+  ch4_ribs: 'ch4-ribs.jpg',
+  ch4_turnoff: 'ch4-turnoff.jpg',
+  ch4_haul: 'ch4-haul.jpg',
+  ch4_slips: 'ch4-slips.jpg',
   bone_wash_hunter: 'bone-wash-hunter.jpg',
   jodi_tarp: 'jodi-tarp.jpg',
   beat_escaped: 'beat-escaped.jpg',
@@ -655,6 +671,15 @@ export const COVER_BAND: Record<CoverKey, [number, number]> = {
   ch3_trench: [0.08, 0.72],
   ch3_relay: [0.08, 0.72],
   ch3_siphon: [0.08, 0.78],
+  // v263 (branch): Chapter 4 covers, locked by Jeramie 2026-11-29; phone-checked at these bands.
+  ch4_choke: [0.05, 0.8],
+  ch4_toll: [0.05, 0.8],
+  ch4_wren: [0.05, 0.75],
+  ch4_vat: [0.05, 0.8],
+  ch4_ribs: [0.05, 0.8],
+  ch4_turnoff: [0.05, 0.8],
+  ch4_haul: [0.05, 0.8],
+  ch4_slips: [0.05, 0.8],
   bone_wash_hunter: [0.05, 0.72],
   jodi_tarp: [0.08, 0.72],
   beat_escaped: [0.06, 0.62],
@@ -928,6 +953,9 @@ export function playCoverKey(state: GameState, scene: Pick<Scene, 'id' | 'art' |
   if (id === 'ch3:wagon' && state.flags.ch3Helper === 'wren') return 'ch3_wagon_wren'
   if (id === 'ch3:tent' && state.flags.wrenPromise) return 'ch3_wren_deal'
   if (CH3_ART[id]) return CH3_ART[id]
+  // v263 (branch): Chapter 4 covers.
+  const CH4_ART: Record<string, CoverKey> = { 'ch4:choke': 'ch4_choke', 'ch4:toll': 'ch4_toll', 'ch4:wren': 'ch4_wren', 'ch4:vat': 'ch4_vat', 'ch4:ribs': 'ch4_ribs', 'ch4:turnoff': 'ch4_turnoff', 'ch4:haul': 'ch4_haul', 'ch4:slips': 'ch4_slips' }
+  if (CH4_ART[id]) return CH4_ART[id]
   // v245: Kaelen's and Varro's side-quest spots.
   const SQ_ART: Record<string, CoverKey> = { 'spine:sq-sluice': 'sq_sluice_spine', 'camp:sq-sluice': 'sq_sluice_camp', 'thresh:sq-sluice': 'sq_sluice_thresh', 'maw:sq-chute': 'sq_chute', 'maw:sq-beacon': 'sq_beacon', 'ch3:sq-culvert': 'sq_culvert', 'ch3:sq-seam': 'sq_seam', 'ch3:sq-drywell': 'sq_drywell' }
   if (SQ_ART[id]) return SQ_ART[id]
