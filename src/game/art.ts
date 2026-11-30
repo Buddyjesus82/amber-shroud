@@ -866,6 +866,8 @@ export function playCoverKey(state: GameState, scene: Pick<Scene, 'id' | 'art' |
     // v203: roster art. Seeker Patrol and Drill Lead fights off Into the Maw get their own covers.
     if (kind === 'vex') return 'ch3_vex_fight'
     if (kind === 'ash') return 'ch3_ash_fight'
+    // v263: the Choke ambush is fought in the Choke.
+    if (kind === 'packleader') return 'ch4_choke'
     if (kind === 'lockboss') return 'heavy_seeker'
     if (kind === 'seekerpatrol') return 'patrol_squad'
     if (kind === 'drilllead') return 'drill_crew'

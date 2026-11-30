@@ -1,5 +1,7 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { HUBS } from '../game/content/catalog'
+import { CH4_MAP_TITLE } from '../game/content/ch4Lines'
+import { ch4MapLocked } from '../game/ch4'
 import { CH2_BACKTRACK, chapterTwoLocked, travelTo } from '../game/engine'
 import { pushReportAction } from '../game/reportLog'
 import { adjacency, ch2MapLocked, ch3MapLocked, currentNode, fogged, drawnMap, edgeSap as rawEdgeSap, nodeById } from '../game/map'
@@ -90,6 +92,7 @@ function titleFor(state: GameState, map: HubMapDef) {
   if (map.hubId === 'threshold') return 'Outer Threshold'
   if (map.hubId === 'redmaw') return 'Red Maw Approach'
   if (map.hubId === 'barrow') return 'Barrow Trails'
+  if (map.hubId === 'deepcuts') return CH4_MAP_TITLE
   if (map.hubId === 'ch2p') return 'Prisoner: Cartel Stock'
   if (map.hubId === 'ch2o') return 'Outcast: Cast Out Twice'
   if (map.hubId === 'ch2v') return 'Vessel: The False Cup Inside'
@@ -217,7 +220,7 @@ function HubMapView({
       onHint(`You are at ${node.name}.`)
       return
     }
-    if (ch3MapLocked(state, node.sceneId) || ch2MapLocked(state, node.sceneId)) {
+    if (ch3MapLocked(state, node.sceneId) || ch2MapLocked(state, node.sceneId) || ch4MapLocked(state, node.sceneId)) {
       pushReportAction({ kind: 'map', id: node.id, label: node.name, from: state.sceneId, to: state.sceneId })
       onHint('Not now.')
       return
@@ -281,7 +284,7 @@ function HubMapView({
         <div className="hub-map-nodes">
           {map.nodes.map((n, i) => {
             const mine = here?.id === n.id
-            const sealed = ch3MapLocked(state, n.sceneId) || ch2MapLocked(state, n.sceneId)
+            const sealed = ch3MapLocked(state, n.sceneId) || ch2MapLocked(state, n.sceneId) || ch4MapLocked(state, n.sceneId)
             const next = adjIds.has(n.id) && !sealed
             const sap = here && next ? edgeSap(map, here.id, n.id, state) : null
             const cls = mine ? 'map-node here' : next ? 'map-node next' : 'map-node far'
@@ -321,7 +324,7 @@ function HubMapView({
               </button>
             )
           })}
-          {sketchMap(map) ? null : <span
+          {sketchMap(map) || !map.maw.label ? null : <span
             className="map-exit-label map-maw-label"
             style={{ left: `${layout.exit.x}px`, top: `${layout.exit.y}px` }}
             ref={exitEl}
@@ -388,7 +391,20 @@ function MapArt({ map, full }: { map: HubMapDef; full: boolean }) {
   if (map.hubId === 'spine') return <SpineArt full={full} />
   if (map.hubId === 'threshold') return <ThreshArt full={full} />
   if (map.hubId === 'barrow') return <BarrowArt />
+  if (map.hubId === 'deepcuts') return <DeepCutsArt />
   return <MawArt />
+}
+
+/** v263: the Deep Cuts. Soot, two red-dust stains, the wash cut down the east side. No blocks under the roads. */
+function DeepCutsArt() {
+  return (
+    <g className="map-sketch" filter="url(#charcoal-jitter)">
+      <rect x="0" y="0" width="100" height="188" filter="url(#soot-grain)" opacity="0.5" />
+      <ellipse cx="80" cy="60" rx="16" ry="12" className="map-stain" />
+      <ellipse cx="30" cy="150" rx="14" ry="10" className="map-stain deep" />
+      <path d="M86 40 Q90 100 86 184 M62 40 Q58 100 62 184" fill="none" className="map-hatch" />
+    </g>
+  )
 }
 
 function BarrowArt() {

@@ -1,3 +1,4 @@
+import { CH4_NODES } from './ch4Lines'
 import type { HubMapDef } from '../types'
 
 export const HUB_MAPS: Record<string, HubMapDef> = {
@@ -261,6 +262,48 @@ export const HUB_MAPS: Record<string, HubMapDef> = {
       'ch3:rustvein': 'rustvein',
       'ch3:causeway': 'causeway',
       'ch3:ossuary': 'ossuary',
+    },
+  },
+  /** v263: Chapter 4, The Deep Cuts. Fogged until walked. Starts at the Ossuary Cut. Edges are 1 Sap, both ways. No exit label (the road to the Rim is the Choke's button). */
+  deepcuts: {
+    hubId: 'deepcuts',
+    ready: true,
+    width: 100,
+    height: 188,
+    defaultNode: 'cut',
+    blurb: 'Walk only the roads that connect.',
+    maw: { x: 92, y: 14, label: '' },
+    nodes: [
+      { id: 'cut', name: 'The Ossuary Cut', short: 'Ossuary', sceneId: 'ch3:ossuary', x: 50, y: 30, labelSide: 'above' },
+      { id: 'choke', name: CH4_NODES.choke.name, short: CH4_NODES.choke.short, sceneId: 'ch4:choke', x: 74, y: 58, labelSide: 'above' },
+      { id: 'toll', name: CH4_NODES.toll.name, short: CH4_NODES.toll.short, sceneId: 'ch4:toll', x: 74, y: 86, labelSide: 'above' },
+      { id: 'wren', name: CH4_NODES.wren.name, short: CH4_NODES.wren.short, sceneId: 'ch4:wren', x: 74, y: 114, labelSide: 'above' },
+      { id: 'vat', name: CH4_NODES.vat.name, short: CH4_NODES.vat.short, sceneId: 'ch4:vat', x: 74, y: 142, labelSide: 'above' },
+      { id: 'ribs', name: CH4_NODES.ribs.name, short: CH4_NODES.ribs.short, sceneId: 'ch4:ribs', x: 74, y: 170, labelSide: 'above' },
+      { id: 'turnoff', name: CH4_NODES.turnoff.name, short: CH4_NODES.turnoff.short, sceneId: 'ch4:turnoff', x: 26, y: 64, labelSide: 'above' },
+      { id: 'haul', name: CH4_NODES.haul.name, short: CH4_NODES.haul.short, sceneId: 'ch4:haul', x: 26, y: 102, labelSide: 'above' },
+      { id: 'slips', name: CH4_NODES.slips.name, short: CH4_NODES.slips.short, sceneId: 'ch4:slips', x: 26, y: 140, labelSide: 'above' },
+    ],
+    edges: [
+      { a: 'cut', b: 'choke', sap: 1 },
+      { a: 'choke', b: 'toll', sap: 1 },
+      { a: 'toll', b: 'wren', sap: 1 },
+      { a: 'wren', b: 'vat', sap: 1 },
+      { a: 'vat', b: 'ribs', sap: 1 },
+      { a: 'cut', b: 'turnoff', sap: 1 },
+      { a: 'turnoff', b: 'haul', sap: 1 },
+      { a: 'haul', b: 'slips', sap: 1 },
+    ],
+    sceneNode: {
+      'ch3:ossuary': 'cut',
+      'ch4:choke': 'choke',
+      'ch4:toll': 'toll',
+      'ch4:wren': 'wren',
+      'ch4:vat': 'vat',
+      'ch4:ribs': 'ribs',
+      'ch4:turnoff': 'turnoff',
+      'ch4:haul': 'haul',
+      'ch4:slips': 'slips',
     },
   },
   /** v233: Chapter 2, Prisoner route "Cartel Stock". Fogged until the shaft survey is taken. */

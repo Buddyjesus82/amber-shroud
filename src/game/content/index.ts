@@ -10,6 +10,7 @@ import { crucibleScenes } from './crucible'
 import { redMawScenes } from './redMaw'
 import { chapterTwoScenes } from './intoTheMaw'
 import { chapterThreeScenes } from './luminspire'
+import { deepCutsScenes } from './deepCuts'
 import { shadeHandScenes } from './shadeHands'
 import { spineScenes } from './spine'
 import { thresholdScenes } from './threshold'
@@ -35,6 +36,7 @@ const all: Scene[] = [
   ...redMawScenes,
   ...chapterTwoScenes,
   ...chapterThreeScenes,
+  ...deepCutsScenes,
   ...crisisScenes,
   ...newPlaceScenes,
   ...phase1Scenes,

@@ -31,6 +31,7 @@ import { classifyLook, directedLookFlash, pressureLookFlash, roomLookEffect } fr
 import { ch2MapLocked, ch3MapLocked, chapterTwoHub, fogged, hubMapOf, markCampSeen, matchCompass, travelGate } from './map'
 import { isChapterReleased } from './chapters'
 import { chapterThreeAfter } from './ch3'
+import { AMBUSH_SCRAP, chapterFourAfter, chapterFourResolve, ch4MapLocked } from './ch4'
 import { kaelenAsk } from './kaelenAsks'
 import { RUBBLE_SAP, rubbleLoot, rubbleResolve } from './rubble'
 import { chapterTwoAfter, chapterTwoUnlock, isChapterTwoCode } from './ch2'
@@ -844,6 +845,8 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
       flash: (how === 'slow' ? [COURTYARD_SLOW, RUBBLE_SAP, loot.line] : [COURTYARD_RIP, ...((state.heat.cartel ?? 0) >= 8 ? [] : [BARROW_CARTEL_1]), loot.line]).join('\n'),
     }
   }
+  // v263: Chapter 4 rolls.
+  if (fx.ch4) fx = chapterFourResolve(state, fx)
   if (fx.risk) {
     const { risk, ...rest } = fx
     const hit = hashRoll(state, 'risk') % risk.oneIn === 0
@@ -1461,14 +1464,24 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
     {
       // Any Down costs, even a stagger win that leaves you on the ground.
       const loss = downLoss(next)
+      // v263: the Choke pack-leader takes 1 Scrap more, if any is left. Same Scrap line, the true total.
+      const ambushTake = kind === 'packleader' ? AMBUSH_SCRAP : 0
       if (loss) {
         const had = next.items[loss.item] ?? 0
-        const left = Math.max(0, had - loss.n)
+        const left = Math.max(0, had - loss.n - (loss.item === 'scrap' ? ambushTake : 0))
         next = { ...next, items: { ...next.items, [loss.item]: left } }
         // The line names what actually left the bag.
         const line = loss.item === 'scrap' ? DOWN_SCRAP_LINE(had - left) : loss.line
         note = `${note}\n\n${line}`
         next.flags = { ...next.flags, downLost: line }
+      }
+      if (ambushTake && loss?.item !== 'scrap' && (next.items.scrap ?? 0) > 0) {
+        const had = next.items.scrap ?? 0
+        const left = Math.max(0, had - ambushTake)
+        next = { ...next, items: { ...next.items, scrap: left } }
+        const line = DOWN_SCRAP_LINE(had - left)
+        note = `${note}\n\n${line}`
+        next.flags = { ...next.flags, downLost: typeof next.flags.downLost === 'string' ? `${next.flags.downLost}\n${line}` : line }
       }
     }
     const flags: FlagMap = { ...next.flags, downed: true, downedNote: note, ...(sign ? { sandDownSeen: true, sandSignAt: next.ticks } : {}) }
@@ -1514,6 +1527,7 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
   // v166: Chapter Two upkeep (chapter, checkpoint, fights, drill clock).
   next = chapterTwoAfter(state, next, fx)
   next = chapterThreeAfter(state, next, fx)
+  next = chapterFourAfter(state, next, fx)
   next = rubbleResolve(state, next, fx)
   if (fx.flag?.kaelenAsk) {
     const ask = kaelenAsk(state.flags)
@@ -1715,7 +1729,7 @@ function travelToRaw(state: GameState, sceneId: string): GameState {
   if (state.chapterId === 'luminspire' && !state.flags.ch3Out && sceneId.startsWith('maw:')) {
     return persist({ ...state, flash: CH2_BACKTRACK })
   }
-  if (ch3MapLocked(state, sceneId) || ch2MapLocked(state, sceneId)) return persist({ ...state, flash: ROAD_NOT_NOW })
+  if (ch3MapLocked(state, sceneId) || ch2MapLocked(state, sceneId) || ch4MapLocked(state, sceneId)) return persist({ ...state, flash: ROAD_NOT_NOW })
   // Mid-chapter at the Maw: the Lip and any unlisted pin stay shut. Reuse "Not now."
   // From a chapter sheet, a skip to Maw ground is still the upper-wash line.
   if ((chapterTwoLocked(state) || state.chapterId === 'luminspire') && sceneId.startsWith('maw:') && !mawPinOpen(state, sceneId)) {
@@ -1723,7 +1737,7 @@ function travelToRaw(state: GameState, sceneId: string): GameState {
     if (row) return applyEffect(state, row.effects)
     return persist({ ...state, flash: midChapterOnMaw(state) ? ROAD_NOT_NOW : CH2_BACKTRACK })
   }
-  if ((chapterTwoLocked(state) || (state.chapterId === 'luminspire' && !!state.flags.ch3Out)) && !sceneId.startsWith('ch2:') && !sceneId.startsWith('ch3:')) {
+  if ((chapterTwoLocked(state) || (state.chapterId === 'luminspire' && !!state.flags.ch3Out)) && !sceneId.startsWith('ch2:') && !sceneId.startsWith('ch3:') && !sceneId.startsWith('ch4:')) {
     // Mid-chapter at the Maw: walk only the allowed, already-seen pins.
     if (midChapterOnMaw(state) && mawPinOpen(state, sceneId)) {
       // fall through to the ordinary Maw walk
@@ -2792,6 +2806,8 @@ function campWalkRows(state: GameState, rows: Choice[]): Choice[] {
   // v254: Chapter Two never walks back to Chapter One ground (v184). The v233 Red Maw fog must not add those rows.
   // v262: mid-chapter at the Maw, the allowed pins may still appear as walk rows.
   if (chapterTwoLocked(state) && !(midChapterOnMaw(state) && state.hubId === 'redmaw')) return []
+  // v263: the Deep Cuts walk only by their own approved buttons (and the Map).
+  if (state.hubId === 'deepcuts') return []
   const map = state.hubId ? HUB_MAPS[state.hubId] : undefined
   if (!map || !fogged(state)) return []
   const here = map.sceneNode[state.sceneId] ?? map.nodes.find((n) => n.sceneId === state.sceneId)?.id
@@ -2921,7 +2937,7 @@ export function restAllowed(state: GameState): boolean {
   }
   // Hubs: place screens. The road (Cache Run): every walking beat, including the people met on it.
   if (sc.kind !== 'place' && !((sc.kind === 'story' || sc.kind === 'talk') && sc.chapterId === 'cache-run')) return false
-  if (id.startsWith('open:') || id.startsWith('roam:') || id.startsWith('ch2:') || id.startsWith('ch3:') || id === CHAPTER_ONE_END || id === 'ch1:sybella' || id === 'ch1:storm') return false
+  if (id.startsWith('open:') || id.startsWith('roam:') || id.startsWith('ch2:') || id.startsWith('ch3:') || id.startsWith('ch4:') || id === CHAPTER_ONE_END || id === 'ch1:sybella' || id === 'ch1:storm') return false
   if (id.includes('kaelen') || id === 'thresh:sift' || isVendorScene(id)) return false
   if (state.flags.encounterHere || state.flags.hunterHere || state.flags.downed || state.flags.kaelenIntroNow) return false
   if (state.flags.shopShelf || state.flags.rumorShelf) return false

@@ -1,7 +1,7 @@
 /**
- * v263 (branch, NOT wired, NOT shipped): Chapter 4 lines Jeramie has approved, word for word
- * (drafts/ch4-lines.md, approved 2026-11-27; quiet-track look lines and the fork add from ch4-node-map.md).
- * Scenes are not built until the missing lines are approved — see drafts/v263-lines-needed.md.
+ * v263: Chapter 4 lines Jeramie has approved, word for word
+ * (drafts/ch4-lines.md, approved 2026-11-27; quiet-track look lines and the fork add from ch4-node-map.md;
+ * drafts/v263-lines-needed.md, approved 2026-11-29).
  */
 
 // Fork add at the Ossuary Cut (approved).
@@ -49,7 +49,63 @@ export const AMBUSH_WIN = 'The pack-leader hits the grit and stays there. The ot
 export const AMBUSH_LOSE = 'The pack is gone when you can stand.'
 export const AMBUSH_KNOT = 'He sees the Knot at your brow. The blade lowers a finger.\n\n"Ossa\'s," he says. He spits red dust and steps aside. The others follow.'
 export const AMBUSH_KNOT_BUTTON = { label: 'Walk through' }
+/** The Knot's existing line (kit.ts KNOT_STRAYS_NOTE), copied here so content does not import kit (import cycle). v263 test checks they match. */
+export const AMBUSH_KNOT_NOTE = 'The Knot at your brow. Strays who know Ossa ease off.'
 
 // Quiet track look lines (approved with the node map).
 export const HAUL_LOOK = 'The ruts are cut for a heavier load than an empty cart. Raw amber, in slabs, and sealed bone-casks. Nothing here is marked the way the mile-stones mark the wash.'
 export const SLIPS_LOOK = 'Pages torn from a tally book, the same marks as the Rustvein gate. They count a hauling run that never went on the books. One name is scratched out and written back in, smaller, the way you write a person who stopped coming back from the cuts.'
+
+// v263-lines-needed.md (approved 2026-11-29), word for word.
+export const CH4_MAP_TITLE = 'The Deep Cuts'
+export const CH4_NODES = {
+  choke: { name: 'The Red-Dust Choke', short: 'Choke' },
+  toll: { name: 'The Wash Toll', short: 'Toll' },
+  wren: { name: "Wren's Watch", short: 'Watch' },
+  vat: { name: 'The Vat Post', short: 'Vat' },
+  ribs: { name: 'The Deep Ribs', short: 'Ribs' },
+  turnoff: { name: 'The Blank Turnoff', short: 'Turnoff' },
+  haul: { name: 'The Haul Scar', short: 'Haul Scar' },
+  slips: { name: 'The Missing Tallies', short: 'Tallies' },
+} as const
+
+export const CHOKE_BODY = 'The wash drops into red dust thick enough to taste. The walls close in. You hear the cuts before you see them.'
+export const CHOKE_DOWN = { label: 'Down the wash', sub: 'Toward the toll.' }
+export const CHOKE_APPROACH = { label: 'Toward the Approach', sub: 'The old road to the Rim.' }
+export const CHOKE_BACK = 'Back to the Ossuary Cut'
+export const AMBUSH_RAN = 'You go low and fast through the red. Something cuts at you and misses most of you.'
+export const CH4_SAP_1 = 'Sap −1.'
+export const CH4_HEALTH_1 = 'Health −1.'
+
+export const TOLL_WALK_ON = { label: 'Walk on', sub: 'Up the wash.' }
+export const TOLL_BACK = 'Back to the choke'
+
+export const WREN_BACK = 'Back to the toll'
+
+export const VAT_BODY = 'A vat sits on sledge runners in the cut, chained and cooling. Amber settles in it, slow. Beside it stands a person sealed in amber, upright, facing the road you came down.'
+export const VAT_SLIP = { label: 'Slip past the vat', sub: 'Quiet. Seeker Heat if they see you.' }
+export const VAT_AROUND = { label: 'Go around', sub: 'Longer. Costs 1 Sap.' }
+export const VAT_BACK = "Back to Wren's Watch"
+export const VAT_CLEAN = 'Nobody comes. The amber ticks as it cools.'
+export const VAT_SEEN = 'A shutter bangs somewhere above the vat.'
+export const VAT_SEEN_HEAT = 'Seeker Heat +1.'
+export const VAT_AROUND_DONE = 'You take the long way through the rocks. The statue watches the road, not you.'
+
+export const RIBS_THROUGH = 'The gap opens on cold dark. The road goes on under the bone.'
+export const RIBS_WRONG = 'The bone closes on you. You tear free.'
+export const CH4_HEALTH_2 = 'Health −2.'
+export const RIBS_END = 'Further in, the dark waits. Not yet.'
+export const RIBS_BACK = 'Back to the Vat Post'
+
+export const TURNOFF_BODY = 'The blank stone stands where the numbers should be, chiseled raw. Past it, the hand-cart ruts slip between the ribs and leave the wash.'
+export const TURNOFF_RUTS = { label: 'Follow the ruts', sub: 'Off the books.' }
+export const TURNOFF_BACK = 'Back to the Ossuary Cut'
+
+export const HAUL_RUTS = { label: 'Follow the ruts', sub: 'They run on, deeper.' }
+export const HAUL_BACK = 'Back to the turnoff'
+
+export const SLIPS_BODY = 'Scraps of paper are caught in the ruts, half-buried, marked.'
+export const SLIPS_READ = { label: 'Read the slips', sub: 'Torn from a tally book.' }
+export const SLIPS_AFTER = 'The slips go back into the dust where you found them.'
+export const SLIPS_BACK = 'Back to the Haul Scar'
+export const SLIPS_END = 'The ruts go on past here. Not yet.'

@@ -1,4 +1,5 @@
 import type { Scene } from '../types'
+import { CH4_FORK_ADD } from './ch4Lines'
 
 /** v206 DRAFT: Chapter Three opening (Luminspire). Every line is DRAFT and awaits Jeramie's approval. */
 export const CH3_CHAPTER = 'luminspire'
@@ -354,6 +355,8 @@ export const chapterThreeScenes: Scene[] = [
     hubId: 'barrow',
     title: OSSUARY_TITLE,
     body: OSSUARY_BODY,
+    // v263: the fork into Chapter 4 is open once the road is (Jeramie, ch4-node-map).
+    variants: [{ if: { all: [{ flag: 'ch3Out' }, { flag: 'chapter1Done' }] }, body: CH4_FORK_ADD, mode: 'append' }],
     choices: [
       { id: 'read-markers', label: 'Read the mile-markers', sub: 'Cartel paint, sun-stripped.', tone: 'quiet', effects: { still: true, flash: OSSUARY_MARKERS } },
       { id: 'follow-tracks', label: 'Follow the tracks in', sub: 'Most of them stop here.', tone: 'quiet', effects: { still: true, flash: OSSUARY_TRACKS } },

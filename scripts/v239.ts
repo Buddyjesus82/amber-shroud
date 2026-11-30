@@ -8,7 +8,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v262'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v262'"), 'build v239')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v263'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'"), 'build v239')
 ok(SWAP_CONFIRM('Hester Ellery', 'Sable Varn') === 'Hester Ellery will leave the party. Take Sable Varn instead?', 'approved line')
 
 const at = (door: GameState['door'], sceneId: string, flags: GameState['flags'], extra: Partial<GameState> = {}): GameState => {

@@ -73,6 +73,7 @@ export const OPENERS: Record<EncounterKind, string[]> = {
   sablewave: [],
   vex: [],
   ash: [],
+  packleader: [],
   greg: [],
   dragoon: [],
   seekerpatrol: [],
