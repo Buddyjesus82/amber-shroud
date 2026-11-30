@@ -46,5 +46,6 @@ export function heatFactions(door?: DoorId): Record<Faction, HeatCard> {
 
 export function heatRiseLine(faction: Faction, n: number, door?: DoorId): string {
   const f = heatFactions(door)[faction]
-  return `${f.name} Heat +${n} — someone is watching. ${f.watch}.`
+  const watch = f.watch ? f.watch.charAt(0).toUpperCase() + f.watch.slice(1) : f.watch
+  return `${f.name} Heat +${n} — someone is watching. ${watch}.`
 }

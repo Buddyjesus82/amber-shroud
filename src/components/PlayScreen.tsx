@@ -218,7 +218,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
     if (HOLD_RESULTS && moved && next.flash && !fightResult && !noteOnly && !maskedOnQuiet && !newChapter && scene.kind !== 'crisis') {
       const heldNext: HeldScreen = {
         title: placeTitle,
-        meta: scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null,
+        meta: scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) && hub.name !== placeTitle ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null,
         // His cover never wears a speaker's name.
         face: isMaskedFlash(next.flash) ? null : face,
         body: shownText(state, bodyOf(state)),
@@ -322,7 +322,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
         label: road.label,
         sub: road.sub,
         locked: !on,
-        lockedNote: on ? undefined : road.locked,
+        lockedNote: on || road.locked === road.sub ? undefined : road.locked,
         onClick: () => on && act(applyEffect(state, road.effects)),
       })
     }
@@ -358,7 +358,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
       sub: shownText(state, c.sub),
       group: c.group,
       locked: !on,
-      lockedNote: !on ? shownText(state, c.locked) : undefined,
+      lockedNote: !on && shownText(state, c.locked) !== shownText(state, c.sub) ? shownText(state, c.locked) : undefined,
       pills: effectPills(c.effects, state.heat),
       onClick: () => {
         if (!on) return
@@ -582,7 +582,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
         <div className="place-line">
           <strong>{held ? held.title : placeTitle}</strong>
           <span className="place-meta">
-            {held ? held.meta : scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null}
+            {held ? held.meta : scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) && hub.name !== placeTitle ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null}
             {savedCue ? <em className="saved-cue">Saved</em> : null}
           </span>
         </div>

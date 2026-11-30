@@ -1,13 +1,13 @@
 /** v262: mid-chapter return roads to Red Maw, Vessel hop removed, Chapter 2 typed travel. */
 import { readFileSync } from 'node:fs'
 import { applyEffect, bodyOf, chapterTwoFromCode, CH2_BACKTRACK, interpret, isChoiceOn, newGame, travelTo, visibleChoices } from '../src/game/engine.ts'
-import { ROAD_COST_SUB, ROAD_NEED_LOCK, ROAD_NOT_NOW, ROAD_SAP, climbOutOf, midChapterTrek, roadChoices, roadDown, roadHome, roadToMaw } from '../src/game/returnRoad.ts'
+import { ROAD_COST_SUB, ROAD_INTO_LOCK, ROAD_INTO_NEED, ROAD_NEED_LOCK, ROAD_NOT_NOW, ROAD_SAP, climbOutOf, midChapterTrek, roadChoices, roadDown, roadHome, roadToMaw } from '../src/game/returnRoad.ts'
 import type { DoorId, GameState } from '../src/game/types.ts'
 
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v263'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'"), 'build v262')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v264'"), 'build v262')
 ok(ROAD_SAP === 2 && ROAD_COST_SUB === 'Costs 2 Sap. The road can find you.' && ROAD_NEED_LOCK === 'Needs: 3 Sap', 'approved cost lines')
 ok(readFileSync('src/components/PlayScreen.tsx', 'utf8').includes('roadChoices') && readFileSync('src/game/returnRoad.ts', 'utf8').includes("'Walk back down'"), 'Walk back down is offered through the road rows')
 
@@ -79,7 +79,7 @@ for (const door of DOORS) {
   ok(midChapterTrek(start), `${door}: mid-chapter trek is open`)
   ok(climbOutOf(start) === CLIMB[door], `${door}: climb-out is ${CLIMB[door]}`)
   const toMaw = roadToMaw(start)
-  ok(toMaw && toMaw.label === 'Walk back to Red Maw' && toMaw.sub === ROAD_COST_SUB && toMaw.locked === ROAD_NEED_LOCK, `${door}: climb-out offers Walk back to Red Maw`)
+  ok(toMaw && toMaw.label === 'Walk back to Red Maw' && toMaw.sub === ROAD_COST_SUB && toMaw.locked === ROAD_INTO_LOCK && toMaw.enable?.sapMin === ROAD_INTO_NEED, `${door}: climb-out offers Walk back to Red Maw (Needs 6)`)
   ok(isChoiceOn(start, toMaw!.enable), `${door}: road enabled at 8 Sap`)
   ok(!roadDown(start), `${door}: no Walk back down at the climb-out`)
 
@@ -239,7 +239,7 @@ for (const door of DOORS) {
   ok(atChoke.sceneId === 'ch4:choke' && atChoke.sap === 7 && !atChoke.flags.encounterHere && !atChoke.flags.hunterHere && !atChoke.flags.strayHunterHere, 'the step lands at the Choke with no road fight')
   const choke = { ...atChoke, flags: { ...atChoke.flags, chokeAmbushDone: true }, flash: undefined }
   const trek = visibleChoices(choke).find((c) => c.id === 'toward-approach')
-  ok(trek && trek.sub === 'The old road to the Rim.' && trek.locked === ROAD_NEED_LOCK && trek.enable?.sapMin === ROAD_SAP + 1 && trek.effects.sap === -ROAD_SAP && trek.effects.homeRoad, 'the Choke carries the trek (2 Sap, Needs 3, road fight)')
+  ok(trek && trek.sub === 'The old road to the Rim.' && trek.locked === ROAD_INTO_LOCK && trek.enable?.sapMin === ROAD_INTO_NEED && trek.effects.sap === -ROAD_SAP && trek.effects.homeRoad, 'the Choke carries the trek (2 Sap, Needs 6, road fight)')
   const walked = applyEffect(choke, trek!.effects)
   ok(walked.sceneId === 'ch2:approach' && walked.flags.returnAt === 'ch4:choke', 'Toward the Approach starts the two-leg road')
 }

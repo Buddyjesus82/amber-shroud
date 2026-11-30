@@ -13,7 +13,7 @@ import { closingNow } from './closing'
 export * from './maskedLines'
 import {
   MASKED_BLOCK_LINE, MASKED_BOOTS_LINE, MASKED_CHASE_LINE, MASKED_DROP_LINE, MASKED_FLAKE_LINE, MASKED_GAP, MASKED_GLIMPSE_LINE, MASKED_GLIMPSE_LINES_EXTRA,
-  MASKED_INTERRUPT_LINE, MASKED_INTERRUPT_ODDS, MASKED_ODDS, MASKED_STRIKE_LINE, MASKED_WALKS, MASKED_TAKE_DROP_LINE, MASKED_TOLL_LINE, MASKED_WAIT_LINE, MASKED_WALKS_OFF_LINE,
+  MASKED_CHAPTER_ODDS, MASKED_INTERRUPT_LINE, MASKED_INTERRUPT_ODDS, MASKED_ODDS, MASKED_STRIKE_LINE, MASKED_WALKS, MASKED_TAKE_DROP_LINE, MASKED_TOLL_LINE, MASKED_WAIT_LINE, MASKED_WALKS_OFF_LINE,
 } from './maskedLines'
 
 const ALL_LINES = [
@@ -54,6 +54,15 @@ const OFFER_IDS = new Set(['job', 'inside', 'station', 'sabotage', 'accept'])
 /** Talk-like scenes that are not marked as talk in the data: the skiff bay's three crews and the two guard stops. */
 const MASKED_QUIET_EXTRA = new Set(['camp:bay', 'thresh:guard', 'thresh:court-guard', 'camp:forced', 'spine:hunter', 'thresh:hunter', 'thresh:breach', 'thresh:oasis', 'camp:orla', 'spine:hester', 'spine:sable'])
 
+/**
+ * v264: Chapter 2-4 scenes where someone is talking, selling, or taking a toll, though the data does not mark them as talk:
+ * Greg's horn tolls, his back-gate deal and his bounty fire, the Sifter Hermit, the survivor, the command tent (Wren's Deal),
+ * Marta's toll hut, Harlan Craw's toll, and Wren's Watch.
+ */
+const MASKED_QUIET_LATE = new Set(['ch2:p-jaws', 'ch2:v-scar', 'ch2:greg-toll', 'ch2:v-greg', 'ch2:o-bounty', 'ch2:o-hermit', 'ch2:survivor', 'ch3:tent', 'ch3:rustvein', 'ch4:toll', 'ch4:wren'])
+/** v264: flow cards he never lands on: the Chapter Two title card, the Bleached Heart lead-in to its end card, and the capture cut into Chapter Three. */
+export const MASKED_FLOW_SCENES: ReadonlySet<string> = new Set(['ch2:gate', 'ch2:heart', 'ch3:capture', 'ch3:wagon'])
+
 /** A choice that only walks you to another scene (it may spend a tick). Not an offer on this scene. */
 function isHintButton(c: Choice): boolean {
   const fx = c.effects
@@ -64,7 +73,7 @@ export function maskedQuietScene(id: string): boolean {
   if (id.includes('kaelen')) return true
   const sc = getScene(id)
   if (sc.kind === 'talk' || sc.speaker) return true
-  if (MASKED_QUIET_EXTRA.has(id)) return true
+  if (MASKED_QUIET_EXTRA.has(id) || MASKED_QUIET_LATE.has(id)) return true
   // v159: a goto-only button ("go back to Jaxson") is a hint, not an offer. Only a real offer silences him.
   if (sc.choices?.some((c) => OFFER_IDS.has(c.id) && !isHintButton(c))) return true
   return !!personAtScene(id) || !!vendorFor(id) || isRumorCounter(id)
@@ -78,10 +87,31 @@ export function maskedActive(state: GameState): boolean {
   const later = !!(state.flags.chapter1Done || state.hubId === 'redmaw')
   if (MASKED_WALKS === 'later-maps' && !later) return false
   const id = state.sceneId
-  if (id.startsWith('open:') || id.startsWith('crisis:') || id.startsWith('ch2:') || id.startsWith('ch3:') || id.startsWith('ch4:')) return false
+  if (id.startsWith('open:') || id.startsWith('crisis:')) return false
+  // v264: Chapters 2-4 carry him too, except the cards that would break the flow.
+  if (MASKED_FLOW_SCENES.has(id)) return false
+  // The Choke's pack-leader card: the ambush owns the screen until it is fought, run, or walked through.
+  if (id === 'ch4:choke' && !state.flags.chokeAmbushDone && !state.flags.chokeRanVisit) return false
   if (MASKED_WALKS === 'later-maps' ? id.startsWith('ch1:') : id === 'ch1:end') return false
   const kind = getScene(id).kind
   return kind !== 'crisis' && kind !== 'ending'
+}
+
+/**
+ * v264: the chapter a sighting belongs to (1-4). Chapter Two starts at its gate (ch2Started); the Red Maw stretch after
+ * Chapter One's end and before the gate still counts with Chapter One, as it always has.
+ */
+export function maskedChapter(state: Pick<GameState, 'flags'>): 1 | 2 | 3 | 4 {
+  const f = state.flags
+  if (f.chapter3Done) return 4
+  if (f.chapter2Done || f.ch3Started) return 3
+  if (f.ch2Started) return 2
+  return 1
+}
+
+/** v264: 1 in this many eligible arrivals, by chapter, so the whole run sees him about 8 to 11 times, spread out. */
+export function maskedOdds(state: Pick<GameState, 'flags'>): number {
+  return MASKED_CHAPTER_ODDS[maskedChapter(state) - 1] ?? MASKED_ODDS
 }
 
 /** Seeded 0..n-1 for this arrival, the same pattern as the other rolls: ticks, scene, steps. */
@@ -236,8 +266,10 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
     return stamp(next, 'interrupt')
   }
   if (!arrived || next.flags.encounterHere || next.flags.hunterHere || next.flags.strayHunterHere) return next
+  // v264: never on the screen a fight card or a Down hands you: that result stays its own.
+  if (state.flags.encounterHere || state.flags.downed) return next
 
-  if (roll(next, 'sight', MASKED_ODDS) !== 0) return next
+  if (roll(next, 'sight', maskedOdds(next)) !== 0) return next
   // v159: the first sighting after the opening is always a glimpse (it used to be a fixed block for the Outcast). The block stays a normal roll later.
   const r = state.sceneId.startsWith('open:') ? 0 : roll(next, 'kind', 20)
   // 0-8 glimpse, 9-14 sign, 15-19 threat.

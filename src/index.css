@@ -862,17 +862,19 @@ h2 {
 }
 
 .heat {
-  flex: 1;
+  flex: 1 1 auto;
   text-align: center;
-  font-size: 0.68rem;
+  font-size: 0.62rem;
   text-transform: uppercase;
-  letter-spacing: 0.06em;
-  padding: 0.22rem 0;
+  letter-spacing: 0.04em;
+  padding: 0.22rem 0.2rem;
   border-radius: 999px;
   border: 1px solid var(--line);
   color: var(--dust);
   background: transparent;
   min-height: 32px;
+  min-width: 0;
+  white-space: nowrap;
 }
 
 .heat.warm {
@@ -941,16 +943,19 @@ h2 {
   display: flex;
   align-items: flex-end;
   z-index: 6;
+  padding-top: max(0.5rem, var(--safe-t));
+  box-sizing: border-box;
 }
 
 .map-sheet {
   width: 100%;
-  max-height: 94dvh;
+  max-height: 100%;
   overflow: auto;
   background: #110a06;
   border-top: 1px solid var(--line);
   border-radius: 18px 18px 0 0;
-  padding: 0.85rem 0.85rem calc(1.1rem + var(--safe-b));
+  padding: 1.15rem 0.85rem calc(1.4rem + var(--safe-b));
+  box-sizing: border-box;
 }
 
 .scrap-map {
@@ -976,7 +981,7 @@ h2 {
   color: var(--charcoal);
   border: 0;
   border-radius: 0;
-  padding: 1.05rem 1rem calc(1.35rem + var(--safe-b));
+  padding: 1.55rem 1.05rem calc(1.85rem + var(--safe-b));
   filter: drop-shadow(0 -10px 28px rgba(0, 0, 0, 0.62));
   clip-path: polygon(
     1.1% 2.2%,
@@ -1042,6 +1047,11 @@ h2 {
   align-items: flex-start;
   width: 100%;
   gap: 0.5rem;
+  position: sticky;
+  top: 0;
+  z-index: 4;
+  padding-bottom: 0.35rem;
+  background: linear-gradient(180deg, #ead4b0 70%, rgba(234, 212, 176, 0));
 }
 
 .scrap-sheet h2 {
@@ -1071,6 +1081,12 @@ h2 {
   text-decoration-style: wavy;
   text-underline-offset: 4px;
   transform: rotate(2deg);
+  flex: 0 0 auto;
+  position: relative;
+  z-index: 5;
+  padding: 0.35rem 0.55rem;
+  min-height: 44px;
+  min-width: 44px;
 }
 
 .map-kicker {
@@ -1506,6 +1522,9 @@ h2 {
   flex-direction: column;
   gap: 0.5rem;
   border-top: 1px solid rgba(232, 163, 23, 0.12);
+  min-width: 0;
+  max-width: 100%;
+  overflow-x: hidden;
 }
 
 .places {
@@ -1656,10 +1675,22 @@ h2 {
 .say {
   display: flex;
   gap: 0.45rem;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+}
+
+.say .btn,
+.say .btn-tiny {
+  flex: 0 0 auto;
+  width: auto;
+  max-width: 100%;
 }
 
 .say input {
-  flex: 1;
+  flex: 1 1 auto;
+  min-width: 0;
   min-height: 46px;
   border-radius: 12px;
   border: 1px solid var(--line);

@@ -10,7 +10,7 @@ import { BUILD } from '../src/version.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v263'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'"), 'build v228')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v264'"), 'build v228')
 
 function vesselAt(sceneId: string, extra: Partial<GameState> = {}): GameState {
   const b = newGame('vessel')

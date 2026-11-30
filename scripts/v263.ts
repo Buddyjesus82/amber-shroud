@@ -7,7 +7,7 @@ import { HUB_MAPS } from '../src/game/content/maps.ts'
 import { HANDS_MAX, restoreCheckpoint } from '../src/game/hands.ts'
 import { KNOT_STRAYS_NOTE } from '../src/game/kit.ts'
 import { ch4MapLocked, vatSeenOdds } from '../src/game/ch4.ts'
-import { ROAD_NEED_LOCK, ROAD_SAP, atCh3ClimbOut, climbOutOf, midChapterTrek, roadDown, roadToMaw } from '../src/game/returnRoad.ts'
+import { ROAD_INTO_LOCK, ROAD_INTO_NEED, ROAD_SAP, atCh3ClimbOut, climbOutOf, midChapterTrek, roadDown, roadToMaw } from '../src/game/returnRoad.ts'
 import * as L from '../src/game/content/ch4Lines.ts'
 import type { GameState } from '../src/game/types.ts'
 
@@ -15,7 +15,7 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v263'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'"), 'build v263')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v264'"), 'build v263')
 
 const OSSUARY_BODY = 'The flagstones tip down into a dry wash. Bleached ribs stick out of the sand like fence posts, and Cartel mile-markers lie snapped and half-buried among them. Boot tracks come in from every direction. Far fewer lead back out.'
 const g = chapterTwoFromCode('outcast')
@@ -173,15 +173,15 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
   ok(winCard.startsWith(L.AMBUSH_WIN) && !/Heat/.test(winCard), `win card: approved line, no Heat (${winCard.slice(0, 60)})`)
   ok(ids(calm(won)).join() === 'down-wash,toward-approach,back-cut', 'win: the choke opens')
 
-  // Lose with Scrap: the usual Down loss and 1 Scrap more; waking: the pack is gone.
-  const lost = fightOut({ ...f, health: 1, items: { ...f.items, scrap: 5 } })
-  ok(lost.flags.downed && lost.items.scrap === 2 && bodyOf(lost).includes('You wake lighter. Scrap -3.'), `lose with 5 Scrap: half (2) + 1 taken (${lost.items.scrap})`)
+  // Lose: the ambush takes exactly 1 Scrap if carried (replaces the generic Down loss; no Drop; never Scrap -0).
+  const lost = fightOut({ ...f, health: 1, items: { ...f.items, scrap: 5, vial_drop: 1 } })
+  ok(lost.flags.downed && lost.items.scrap === 4 && (lost.items.vial_drop ?? 0) === 1 && bodyOf(lost).includes('You wake lighter. Scrap -1.') && !bodyOf(lost).includes('A Drop is gone.') && bodyOf(lost).split('You wake lighter').length === 2, `lose with 5 Scrap and a Drop: exactly 1 Scrap, one line (${lost.items.scrap})`)
   const up = press(lost, 'wake')
   ok(up.sceneId === 'ch4:choke' && up.flags.chokeAmbushDone && String(up.flash).endsWith(L.AMBUSH_LOSE) && JSON.stringify(up.heat) === JSON.stringify(ch.heat) && up.hands === HANDS_MAX - 1, 'wake: the pack is gone, no Heat, a Hand spent')
   const lost1 = fightOut({ ...f, health: 1, items: { ...f.items, scrap: 1 } })
-  ok(lost1.items.scrap === 0 && bodyOf(lost1).includes('You wake lighter. Scrap -1.'), 'lose with 1 Scrap: they take it')
-  const lost0 = fightOut({ ...f, health: 1, items: { ...f.items, scrap: 0 } })
-  ok(lost0.flags.downed && (lost0.items.scrap ?? 0) === 0 && !bodyOf(lost0).includes('Scrap -'), 'lose with no Scrap: nothing taken')
+  ok(lost1.items.scrap === 0 && bodyOf(lost1).includes('You wake lighter. Scrap -1.') && !bodyOf(lost1).includes('Scrap -0'), 'lose with 1 Scrap: they take it')
+  const lost0 = fightOut({ ...f, health: 1, items: { ...f.items, scrap: 0, vial_drop: 1 } })
+  ok(lost0.flags.downed && (lost0.items.scrap ?? 0) === 0 && (lost0.items.vial_drop ?? 0) === 1 && !bodyOf(lost0).includes('Scrap -') && !bodyOf(lost0).includes('A Drop is gone.'), 'lose with no Scrap: nothing taken, Drop stays')
 }
 
 // ── 5. The Wash Toll ──
@@ -204,9 +204,12 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
   ok(hot.heat.cartel === 8 && hot.flash === L.TOLL_SLIPPED, `slip at Cartel 8: no +N line (${hot.flash})`)
   // Re-crossing on the way back: the same two rows.
   const far = calm(press(calm(slipped), 'back-toll'))
-  ok(far.sceneId === 'ch4:toll' && far.flags.tollSide === 'far' && ids(far).join() === 'toll-pay,toll-slip-back,walk-on', `far side rows: ${ids(far).join()}`)
-  ok(row(far, 'toll-slip-back')?.label === 'Slip past the toll' && row(far, 'toll-slip-back')?.sub === 'Cartel Heat +1.', 'far side: same slip row')
-  ok(travelTo(far, 'ch4:choke').sceneId === 'ch4:toll', 'far side unpaid: the Map does not walk back past the bar')
+  ok(far.sceneId === 'ch4:toll' && far.flags.tollSide === 'far' && ids(far).join() === 'toll-pay,toll-slip-back,walk-on,back-choke', `far side rows: ${ids(far).join()}`)
+  ok(row(far, 'toll-slip-back')?.label === 'Slip past the toll' && row(far, 'toll-slip-back')?.sub === 'Cartel Heat +1.' && row(far, 'back-choke')?.label === 'Back to the choke', 'far side: same slip row, Back to the choke is free')
+  const hopped = press(far, 'back-choke')
+  ok(hopped.sceneId === 'ch4:choke' && hopped.sap === far.sap, 'far side: Back to the choke hops free')
+  const mapped = travelTo(far, 'ch4:choke')
+  ok(mapped.sceneId === 'ch4:choke' || mapped.flags.encounterHere, 'far side: the Map walks back to the Choke (symmetric)')
   const farPaid = press(far, 'toll-pay')
   ok(farPaid.flash === L.TOLL_PAID && ids(farPaid).join() === 'walk-on,back-choke', 'far side pay: the bar lifts')
   const farSlip = press(far, 'toll-slip-back')
@@ -221,10 +224,10 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
   }
   const kept = wrenAt({ wrenPromise: true })
   ok(kept.sceneId === 'ch4:wren' && sceneOf(kept).title === "Wren's Watch", 'Watch: title')
-  ok(sceneProse(kept) === `${L.WREN_KEPT_BODY}\n\n${L.WREN_KEPT_SAY}\n\n${L.WREN_KEPT_AFTER}`, 'kept: body exact')
-  ok(ids(kept).join() === 'wren-walk-kept,back-toll' && row(kept, 'wren-walk-kept')?.label === 'Walk on' && row(kept, 'wren-walk-kept')?.sub === 'She will mark the true gap.' && row(kept, 'back-toll')?.label === 'Back to the toll', 'kept: rows exact, no trade')
-  const kv = press(kept, 'wren-walk-kept')
-  ok(kv.sceneId === 'ch4:vat' && kv.flags.wrenMarkedRibs && !kv.flash, 'kept: Walk on sets wrenMarkedRibs')
+  ok(sceneProse(kept) === `${L.WREN_NOPROMISE_BODY}\n\n${L.WREN_NOPROMISE_SAY}`, 'Deal held: same Watch body as everyone else (no free mark speech)')
+  ok(!!row(kept, 'wren-word-scrap') && row(kept, 'wren-word-scrap')?.label === 'Buy the road word' && !!row(kept, 'wren-walk') && !row(kept, 'wren-walk-kept'), 'Deal held: Buy the road word is offered, no free-mark Walk on')
+  const kv = press(kept, 'wren-walk')
+  ok(kv.sceneId === 'ch4:vat' && !kv.flags.wrenMarkedRibs && !kv.flags.wrenRibHint, 'Deal held: Walk on does not mark the ribs')
 
   const none = wrenAt({})
   ok(sceneProse(none) === `${L.WREN_NOPROMISE_BODY}\n\n${L.WREN_NOPROMISE_SAY}`, 'no promise: body exact')
@@ -296,6 +299,8 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
     const r = press({ ...m, ticks: t }, 'ribs-marked')
     ok(r.flash === `${L.RIBS_THROUGH}\n\n${L.RIBS_END}` && r.health === m.health, 'marked: safe every time, exact lines')
   }
+  const taken = press(m, 'ribs-marked')
+  ok(!row(taken, 'ribs-marked') && ids(taken).join() === 'back-vat', 'after Not yet: Take the marked gap is hidden')
   const h = ribs({ wrenRibHint: true })
   ok(sceneProse(h) === L.RIBS_HINT && ids(h).join() === 'ribs-hint,back-vat' && row(h, 'ribs-hint')?.label === 'Take the clean lip' && row(h, 'ribs-hint')?.sub === 'The way she sold you.', 'hint: body, clean lip')
   ok(press(h, 'ribs-hint').flash === `${L.RIBS_THROUGH}\n\n${L.RIBS_END}` && press(h, 'ribs-hint').health === h.health, 'hint: safe, no roll')
@@ -305,7 +310,7 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
   let wrong = 0
   let s = b
   for (let i = 0; i < 300; i++) {
-    const r = press({ ...s, health: 8 }, 'ribs-try')
+    const r = press({ ...s, health: 8, flags: { ...s.flags, ribsThrough: undefined } }, 'ribs-try')
     if (r.flash === `${L.RIBS_THROUGH}\n\n${L.RIBS_END}`) { right++; ok(r.health === 8, 'right gap: no Health') }
     else { wrong++; ok(r.flash === `${L.RIBS_WRONG}\nHealth −2.` && r.health === 6 && row(r, 'ribs-try'), 'wrong gap: Health −2, try again') }
     s = calm(r)
@@ -370,9 +375,9 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
     ok(!roadToMaw(s) && !visibleChoices(s).some((c) => c.effects.goto === 'ch2:approach' || c.effects.goto === 'maw:rim'), `Chapter 4: no climb-out at ${id}`)
   }
   const trek = row(base, 'toward-approach')!
-  ok(trek.enable?.sapMin === ROAD_SAP + 1 && trek.locked === ROAD_NEED_LOCK && trek.effects.sap === -ROAD_SAP && trek.effects.homeRoad && trek.effects.keepChapter, 'Toward the Approach: 2 Sap, Needs 3, road fights on')
-  const dry = { ...base, sap: 2 }
-  ok(!isChoiceOn(dry, row(dry, 'toward-approach')?.enable) && row(dry, 'toward-approach')?.locked === 'Needs: 3 Sap', 'Needs: 3 Sap')
+  ok(trek.enable?.sapMin === ROAD_INTO_NEED && trek.locked === ROAD_INTO_LOCK && trek.effects.sap === -ROAD_SAP && trek.effects.homeRoad && trek.effects.keepChapter, 'Toward the Approach: 2 Sap, Needs 6, road fights on')
+  const dry = { ...base, sap: 5 }
+  ok(!isChoiceOn(dry, row(dry, 'toward-approach')?.enable) && row(dry, 'toward-approach')?.locked === 'Needs: 6 Sap', 'Needs: 6 Sap at 5')
   const clear = (st: GameState): GameState => {
     for (let i = 0; i < 40 && (st.flags.encounterHere || st.flags.downed || st.health <= 0 || st.flags.hunterHere || st.flags.strayHunterHere || st.flags.maskedHere); i++) {
       const r = visibleChoices(st)

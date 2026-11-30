@@ -10,7 +10,9 @@ const NON = /Jaxson|Silas|Kaelen|trader|Ironwood|Drennick|Ossa|Thalia|Brin|Kesh/
 for (const door of ['prisoner', 'outcast', 'vessel'] as DoorId[]) {
   for (const [f, c] of Object.entries(heatFactions(door))) {
     ok(!NON.test(c.watch + c.body), `${door} ${f}: no non-hunters`)
-    ok(heatRiseLine(f as never, 1, door).endsWith(`${c.watch}.`), `${door} ${f}: rise line uses the watch list`)
+    const watch = c.watch.charAt(0).toUpperCase() + c.watch.slice(1)
+    ok(heatRiseLine(f as never, 1, door).endsWith(`${watch}.`), `${door} ${f}: rise line uses the watch list`)
+    ok(/watching\. [A-Z]/.test(heatRiseLine(f as never, 1, door)), `${door} ${f}: watch starts with a capital after the period`)
   }
 }
 ok(!NON.test(HEAT_TIP.body + HEAT_TIP.title), 'tip clean')

@@ -8,8 +8,8 @@ import { DRILL_BREACH, DRILL_LINES, GULLY_SCRAP, LIFT_HUMS } from '../src/game/c
 import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
-ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v263'"), 'SW cache v180')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v263'"), 'Build label v180')
+ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v264'"), 'SW cache v180')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v264'"), 'Build label v180')
 const v = chapterTwoFromCode('vessel')
 const at = (sceneId: string, extra: Partial<GameState> = {}, flags: object = {}): GameState => ({ ...v, sceneId, ...extra, flags: { ...v.flags, ...flags } }) as GameState
 const row = (s: GameState, id: string) => visibleChoices(s).find((c) => c.id === id)
@@ -50,7 +50,7 @@ for (const st of [0, 1, 2, 3]) {
   const gb = bodyOf(at('ch2:gully', {}, { drillStage: st }))
   ok(DRILL_LINES.slice(1).filter((l) => gb.includes(l)).length === (st ? 1 : 0) && (!st || gb.includes(DRILL_LINES[st])), `gully stage ${st} line`)
 }
-const walk = applyEffect(at('ch2:approach', {}, { ch2Steps: 5, drillStage: 0 }), { goto: 'ch2:gully' })
+const walk = applyEffect(at('ch2:approach', {}, { ch2Steps: 5, drillStage: 0, noMasked: true }), { goto: 'ch2:gully' })
 ok(walk.flags.drillStage === 1 && count(`${bodyOf(walk)}\n${walk.flash ?? ''}`, DRILL_LINES[1]) === 1, 'stage line prints once on arrival')
 // 7 lift verbs
 const ribsSrc = JSON.stringify(sceneOf(at('ch2:ribs', {}, { murchProtected: true })))

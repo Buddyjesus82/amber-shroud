@@ -1461,27 +1461,29 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
     const sign = downedSign({ ...next, health: 0 })
     if (sign) note = `${note}\n\n${sign}`
     // Going down costs: half your scrap, rounded down, or a Drop when that would be nothing.
+    // v264: a Choke pack-leader loss replaces that rule (exactly 1 Scrap if carried, nothing if not;
+    // never a Drop, never "Scrap -0"), folded into the single existing Down line.
     {
-      // Any Down costs, even a stagger win that leaves you on the ground.
-      const loss = downLoss(next)
-      // v263: the Choke pack-leader takes 1 Scrap more, if any is left. Same Scrap line, the true total.
-      const ambushTake = kind === 'packleader' ? AMBUSH_SCRAP : 0
-      if (loss) {
-        const had = next.items[loss.item] ?? 0
-        const left = Math.max(0, had - loss.n - (loss.item === 'scrap' ? ambushTake : 0))
-        next = { ...next, items: { ...next.items, [loss.item]: left } }
-        // The line names what actually left the bag.
-        const line = loss.item === 'scrap' ? DOWN_SCRAP_LINE(had - left) : loss.line
-        note = `${note}\n\n${line}`
-        next.flags = { ...next.flags, downLost: line }
-      }
-      if (ambushTake && loss?.item !== 'scrap' && (next.items.scrap ?? 0) > 0) {
+      if (kind === 'packleader') {
         const had = next.items.scrap ?? 0
-        const left = Math.max(0, had - ambushTake)
-        next = { ...next, items: { ...next.items, scrap: left } }
-        const line = DOWN_SCRAP_LINE(had - left)
-        note = `${note}\n\n${line}`
-        next.flags = { ...next.flags, downLost: typeof next.flags.downLost === 'string' ? `${next.flags.downLost}\n${line}` : line }
+        if (had > 0) {
+          const take = Math.min(AMBUSH_SCRAP, had)
+          const left = had - take
+          next = { ...next, items: { ...next.items, scrap: left } }
+          const line = DOWN_SCRAP_LINE(take)
+          note = `${note}\n\n${line}`
+          next.flags = { ...next.flags, downLost: line }
+        }
+      } else {
+        const loss = downLoss(next)
+        if (loss) {
+          const had = next.items[loss.item] ?? 0
+          const left = Math.max(0, had - loss.n)
+          next = { ...next, items: { ...next.items, [loss.item]: left } }
+          const line = loss.item === 'scrap' ? DOWN_SCRAP_LINE(had - left) : loss.line
+          note = `${note}\n\n${line}`
+          next.flags = { ...next.flags, downLost: line }
+        }
       }
     }
     const flags: FlagMap = { ...next.flags, downed: true, downedNote: note, ...(sign ? { sandDownSeen: true, sandSignAt: next.ticks } : {}) }
@@ -2633,6 +2635,10 @@ function interpretRaw(state: GameState, raw: string): GameState {
 
   const global = matchIntent(text, GLOBAL_INTENTS, state)
   if (global) {
+    const waitTags = new Set(['wait', 'rest', 'sleep', 'sit', 'pause'])
+    if ((global.effects.sap ?? 0) < 0 && state.sap < 2 && global.tags.some((tag) => waitTags.has(tag))) {
+      return withVerb(persist({ ...state, flash: SPARE_SAP_LOCK, updatedAt: Date.now() }), 'wait')
+    }
     const escape = global.tags.includes('escape') && global.tags.includes('walk')
     if (escape && isRimDepartBeat(state)) {
       const fx = hungerCommandEffect(state, enabled)

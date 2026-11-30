@@ -5396,7 +5396,7 @@ for (const [door, sceneId, hubId] of [['prisoner', 'camp:tower', 'camp04'], ['ou
 
   // Chapter 2 keeps hubId empty, so typed go must use the chapter sheet (hubMapOf), not HUB_MAPS[hubId].
   {
-    let hounds = GE.applyEffect(GE.chapterTwoFromCode('outcast'), { goto: 'ch2:o-hounds', flag: { drillPast: true, spireKey: true } })
+    let hounds = GE.applyEffect(GE.chapterTwoFromCode('outcast'), { goto: 'ch2:o-hounds', flag: { drillPast: true, spireKey: true, noMasked: true } })
     assert(hounds.hubId == null && hounds.sceneId === 'ch2:o-hounds', 'Ch2 Outcast at Hounds keeps hubId empty')
     assert(GE.visibleChoices(hounds).some((c) => c.id === 'on' && c.effects.goto === 'ch2:o-abyss'), 'Go on from Hounds is a real road to the Foot')
     const stilts = GE.interpret(hounds, 'go to stilts')

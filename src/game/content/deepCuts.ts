@@ -4,7 +4,7 @@ import {
   HAUL_BACK, HAUL_LOOK, HAUL_RUTS, RIBS_BACK, RIBS_BLIND, RIBS_BLIND_BUTTON, RIBS_END, RIBS_HINT, RIBS_HINT_BUTTON, RIBS_MARKED, RIBS_MARKED_BUTTON, RIBS_THROUGH,
   SLIPS_AFTER, SLIPS_BACK, SLIPS_BODY, SLIPS_END, SLIPS_LOOK, SLIPS_READ, TOLL_BACK, TOLL_BODY, TOLL_PAID, TOLL_PAY, TOLL_SAY, TOLL_SLIP, TOLL_SLIPPED,
   TOLL_WALK_ON, TURNOFF_BACK, TURNOFF_BODY, TURNOFF_RUTS, VAT_AROUND, VAT_AROUND_DONE, VAT_BACK, VAT_BODY, VAT_SLIP, WREN_BACK, WREN_BROKEN_BODY, WREN_BROKEN_BUTTON,
-  WREN_KEPT_AFTER, WREN_KEPT_BODY, WREN_KEPT_BUTTON, WREN_KEPT_SAY, WREN_MARK, WREN_MARK_SAY, WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
+  WREN_MARK, WREN_MARK_SAY, WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
   WREN_WALK_ON_NOTHING,
 } from './ch4Lines'
 
@@ -25,9 +25,7 @@ const FAR: Cond = { flagEq: ['tollSide', 'far'] }
 const NEAR: Cond = { not: FAR }
 const OPEN: Cond = { flag: 'tollOpen' }
 
-const KEPT: Cond = { all: [{ flag: 'wrenPromise' }, { flagUnset: 'wrenPromiseBroken' }] }
 const BROKEN: Cond = { flag: 'wrenPromiseBroken' }
-const NO_PROMISE: Cond = { all: [{ flagUnset: 'wrenPromise' }, { flagUnset: 'wrenPromiseBroken' }] }
 
 const MARKED: Cond = { flag: 'wrenMarkedRibs' }
 const HINT: Cond = { all: [{ flagUnset: 'wrenMarkedRibs' }, { flag: 'wrenRibHint' }] }
@@ -62,7 +60,7 @@ export const deepCutsScenes: Scene[] = [
       { id: 'toll-slip', label: TOLL_SLIP.label, sub: TOLL_SLIP.sub, tone: 'danger', show: { all: [{ not: OPEN }, NEAR] }, effects: { goto: 'ch4:wren', heat: { cartel: 1 }, flash: `${TOLL_SLIPPED} Cartel Heat +1.` } },
       { id: 'toll-slip-back', label: TOLL_SLIP.label, sub: TOLL_SLIP.sub, tone: 'danger', show: { all: [{ not: OPEN }, FAR] }, effects: { goto: 'ch4:choke', heat: { cartel: 1 }, flash: `${TOLL_SLIPPED} Cartel Heat +1.` } },
       { id: 'walk-on', label: TOLL_WALK_ON.label, sub: TOLL_WALK_ON.sub, tone: 'quiet', show: { any: [FAR, OPEN] }, effects: { goto: 'ch4:wren' } },
-      { id: 'back-choke', label: TOLL_BACK, tone: 'quiet', show: { any: [NEAR, OPEN] }, effects: { goto: 'ch4:choke' } },
+      { id: 'back-choke', label: TOLL_BACK, tone: 'quiet', effects: { goto: 'ch4:choke' } },
     ],
   },
   {
@@ -71,16 +69,14 @@ export const deepCutsScenes: Scene[] = [
     title: CH4_NODES.wren.name,
     body: `${WREN_NOPROMISE_BODY}\n\n${WREN_NOPROMISE_SAY}`,
     variants: [
-      { if: KEPT, body: `${WREN_KEPT_BODY}\n\n${WREN_KEPT_SAY}\n\n${WREN_KEPT_AFTER}` },
       { if: BROKEN, body: WREN_BROKEN_BODY },
     ],
     choices: [
-      { id: 'wren-walk-kept', label: WREN_KEPT_BUTTON.label, sub: WREN_KEPT_BUTTON.sub, tone: 'quiet', show: KEPT, effects: { goto: 'ch4:vat', flag: { wrenMarkedRibs: true } } },
-      // The road word takes either currency. One row at a time (a typed label must do what the tap does): Scrap while you carry it, else Sap.
-      { id: 'wren-word-scrap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subScrap, tone: 'quiet', show: { all: [NO_PROMISE, { flagUnset: 'wrenRoadWord' }, { itemMin: ['scrap', 1] }] }, enable: { itemMin: ['scrap', 1] }, locked: WREN_ROAD_WORD.subScrap, effects: { still: true, remove: { scrap: 1 }, flag: { wrenRoadWord: true }, flash: WREN_ROAD_WORD_SAY } },
-      { id: 'wren-word-sap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [NO_PROMISE, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }] }, enable: { sapMin: 1 }, locked: WREN_ROAD_WORD.subSap, effects: { still: true, sap: -1, flag: { wrenRoadWord: true }, flash: WREN_ROAD_WORD_SAY } },
-      { id: 'wren-mark', label: WREN_MARK.label, sub: WREN_MARK.sub, tone: 'quiet', show: { all: [NO_PROMISE, { flagUnset: 'wrenRibHint' }] }, enable: { itemMin: ['scrap', 2] }, locked: WREN_MARK.sub, effects: { still: true, remove: { scrap: 2 }, flag: { wrenRibHint: true }, flash: WREN_MARK_SAY } },
-      { id: 'wren-walk', label: WREN_WALK_ON_NOTHING.label, sub: WREN_WALK_ON_NOTHING.sub, tone: 'quiet', show: NO_PROMISE, effects: { goto: 'ch4:vat' } },
+      // Wren's Deal only unlocked the Chapter 3 trade road. It does not mark the ribs. Everyone buys the road word or walks on blind.
+      { id: 'wren-word-scrap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subScrap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { itemMin: ['scrap', 1] }] }, enable: { itemMin: ['scrap', 1] }, locked: WREN_ROAD_WORD.subScrap, effects: { still: true, remove: { scrap: 1 }, flag: { wrenRoadWord: true }, flash: WREN_ROAD_WORD_SAY } },
+      { id: 'wren-word-sap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }] }, enable: { sapMin: 1 }, locked: WREN_ROAD_WORD.subSap, effects: { still: true, sap: -1, flag: { wrenRoadWord: true }, flash: WREN_ROAD_WORD_SAY } },
+      { id: 'wren-mark', label: WREN_MARK.label, sub: WREN_MARK.sub, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRibHint' }] }, enable: { itemMin: ['scrap', 2] }, locked: WREN_MARK.sub, effects: { still: true, remove: { scrap: 2 }, flag: { wrenRibHint: true }, flash: WREN_MARK_SAY } },
+      { id: 'wren-walk', label: WREN_WALK_ON_NOTHING.label, sub: WREN_WALK_ON_NOTHING.sub, tone: 'quiet', show: { flagUnset: 'wrenPromiseBroken' }, effects: { goto: 'ch4:vat' } },
       { id: 'wren-walk-broken', label: WREN_BROKEN_BUTTON.label, sub: WREN_BROKEN_BUTTON.sub, tone: 'quiet', show: BROKEN, effects: { goto: 'ch4:vat' } },
       { id: 'back-toll', label: WREN_BACK, tone: 'quiet', effects: { goto: 'ch4:toll' } },
     ],
@@ -106,9 +102,9 @@ export const deepCutsScenes: Scene[] = [
       { if: MARKED, body: RIBS_MARKED },
     ],
     choices: [
-      { id: 'ribs-marked', label: RIBS_MARKED_BUTTON.label, sub: RIBS_MARKED_BUTTON.sub, tone: 'quiet', show: MARKED, effects: { still: true, flag: { ribsThrough: true }, flash: `${RIBS_THROUGH}\n\n${RIBS_END}` } },
-      { id: 'ribs-hint', label: RIBS_HINT_BUTTON.label, sub: RIBS_HINT_BUTTON.sub, tone: 'quiet', show: HINT, effects: { still: true, flag: { ribsThrough: true }, flash: `${RIBS_THROUGH}\n\n${RIBS_END}` } },
-      { id: 'ribs-try', label: RIBS_BLIND_BUTTON.label, sub: RIBS_BLIND_BUTTON.sub, tone: 'danger', show: BLIND, effects: { still: true, ch4: 'gap' } },
+      { id: 'ribs-marked', label: RIBS_MARKED_BUTTON.label, sub: RIBS_MARKED_BUTTON.sub, tone: 'quiet', show: { all: [MARKED, { flagUnset: 'ribsThrough' }] }, effects: { still: true, flag: { ribsThrough: true }, flash: `${RIBS_THROUGH}\n\n${RIBS_END}` } },
+      { id: 'ribs-hint', label: RIBS_HINT_BUTTON.label, sub: RIBS_HINT_BUTTON.sub, tone: 'quiet', show: { all: [HINT, { flagUnset: 'ribsThrough' }] }, effects: { still: true, flag: { ribsThrough: true }, flash: `${RIBS_THROUGH}\n\n${RIBS_END}` } },
+      { id: 'ribs-try', label: RIBS_BLIND_BUTTON.label, sub: RIBS_BLIND_BUTTON.sub, tone: 'danger', show: { all: [BLIND, { flagUnset: 'ribsThrough' }] }, effects: { still: true, ch4: 'gap' } },
       { id: 'back-vat', label: RIBS_BACK, tone: 'quiet', effects: { goto: 'ch4:vat' } },
     ],
   },

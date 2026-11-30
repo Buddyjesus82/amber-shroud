@@ -16,7 +16,7 @@ export const CH4_CLIMB_OUT = 'ch4:choke'
 export const RIBS_TRUE_IN = 3
 /** Odds (in 2) that Run the dust still cuts you. */
 export const DUST_CUT_IN = 2
-/** Lost the ambush: they take this much Scrap on top of the usual Down loss, if you still carry any. Named on the Down screen's own Scrap line. */
+/** Lost the ambush: they take this much Scrap, if you still carry any, instead of the usual Down loss. Named on the Down screen's own Scrap line. */
 export const AMBUSH_SCRAP = 1
 
 export function inChapterFour(state: Pick<GameState, 'flags'>): boolean {
@@ -69,9 +69,8 @@ export function ch4MapLocked(state: Pick<GameState, 'flags' | 'sceneId'>, sceneI
   const f = state.flags
   if (state.sceneId === 'ch4:choke' && !f.chokeAmbushDone && !f.chokeRanVisit) return true
   if (state.sceneId === 'ch4:toll' && !f.tollOpen) {
-    const far = f.tollSide === 'far'
-    if (!far && sceneId === 'ch4:wren') return true
-    if (far && sceneId === 'ch4:choke') return true
+    // The bar blocks the way on, not the way back. Choke stays a neighbor from either side.
+    if (f.tollSide !== 'far' && sceneId === 'ch4:wren') return true
   }
   if (state.sceneId === 'ch4:vat' && sceneId === 'ch4:ribs') return true
   return false
