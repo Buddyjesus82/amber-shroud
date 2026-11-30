@@ -6397,11 +6397,11 @@ for (const [door, sceneId, hubId] of [['prisoner', 'camp:tower', 'camp04'], ['ou
     const again = GE.visibleChoices(r2).find((c) => c.id === 'rest')
     assert(!again || (!GE.isChoiceOn(r2, again.enable) && again.locked === GE.REST_DONE_LOCK), 'v121: Rest once a scene')
   }
-  // Down costs half the scrap.
+  // v265: Down still computes half the scrap, then caps the take at DOWN_SCRAP_CAP (1).
   let d = GE.applyEffect(newGame('prisoner'), { goto: 'camp:yard', enterHub: 'camp04' })
   d = { ...d, health: 1, items: { ...d.items, scrap: 5 } }
   const dn = GE.applyEffect(d, { health: -5 })
-  assert(dn.flags.downed && dn.items.scrap === 3 && String(dn.flags.downedNote).includes('Scrap -2.'), `v121: down loses half the scrap (${dn.items.scrap})`)
+  assert(dn.flags.downed && dn.items.scrap === 4 && String(dn.flags.downedNote).includes('Scrap -1.'), `v121/v265: down loses 1 Scrap, the cap (half of 5 would have been 2) (${dn.items.scrap})`)
   // Sap 0 on the road with a Drop: drink it, no rescue.
   let ro = { ...startRunRaw(newGame('vessel'), { startChapter: 'cache-run', goto: 'ch1:leave', flag: { roadHuntDone: 'smoke' } }), sap: 1 }
   ro = { ...ro, flags: { ...ro.flags, encounterHere: false }, items: { ...ro.items, vial_drop: 1 } }
@@ -6483,11 +6483,11 @@ for (const [door, sceneId, hubId] of [['prisoner', 'camp:tower', 'camp04'], ['ou
   assert(!jobOn(walk), 'v123: Haul still locked after 3 scenes')
   for (const to of ['maw:rim', 'maw:tuner']) walk = clear({ ...GE.applyEffect(clear(walk), { goto: to }), sap: 9 })
   assert(jobOn(walk), `v123: Haul opens again after 4+ scenes (${walk.flags.sceneSteps} vs ${walk.flags.oilJobStep})`)
-  // Win then collapse still costs half the scrap.
+  // v265: win then collapse still takes scrap, now capped at 1 (half of 7 would have been 3).
   let won = GE.applyEffect(newGame('prisoner'), { goto: 'camp:yard', enterHub: 'camp04' })
   won = { ...won, health: 1, items: { ...won.items, scrap: 7 }, flags: { ...won.flags, encounterHere: false, hunterHere: false } }
   const wc = GE.applyEffect(won, { health: -1, flag: { downedWon: true } })
-  assert(wc.items.scrap === 4 && String(wc.flags.downedNote).includes('Scrap -3.'), `v123: win-then-collapse halves scrap and says so (${wc.items.scrap})`)
+  assert(wc.items.scrap === 6 && String(wc.flags.downedNote).includes('Scrap -1.'), `v123/v265: win-then-collapse takes 1 Scrap, the cap (${wc.items.scrap})`)
   // The scrape-line cool is shared.
   let hunt = GE.applyEffect(newGame('prisoner'), { goto: 'camp:yard', enterHub: 'camp04' })
   hunt = { ...hunt, health: 6, sap: 6, flags: { ...hunt.flags, encounterHere: false, yardLineCooled: true, cartelNotice: true, hunterHere: true, hunterFrom: 'camp:yard' } }

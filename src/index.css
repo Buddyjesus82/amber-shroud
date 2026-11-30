@@ -608,6 +608,53 @@ h2 {
   flex-shrink: 0;
 }
 
+/* v265: fight cards — tighten spacing only so all 6 options (Throw sand, Run included) fit above the fold at 390 and 360, and the enemy stat line is not clipped. */
+.play-screen.fighting .thumb {
+  max-height: 68%;
+}
+.play-screen.fighting .story {
+  padding-top: 0.7rem;
+  padding-bottom: 0.35rem;
+  font-size: 1.02rem;
+  line-height: 1.35;
+}
+.play-screen.fighting .story p {
+  margin-bottom: 0.45rem;
+}
+.play-screen.fighting .story p.fight-stat {
+  margin: 0.08em 0;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  overflow: visible;
+}
+.play-screen.fighting .story p.fight-stat + p:not(.fight-stat) {
+  margin-top: 0.45em;
+}
+.play-screen.fighting .choices {
+  gap: 0.28rem;
+}
+.play-screen.fighting .choice {
+  min-height: 0;
+  padding: 0.42rem 0.7rem;
+  gap: 0.12rem;
+  border-radius: 10px;
+}
+.play-screen.fighting .choice small {
+  font-size: 0.72rem;
+}
+@media (max-width: 380px) {
+  .play-screen.fighting .thumb {
+    max-height: 72%;
+  }
+  .play-screen.fighting .story {
+    font-size: 0.96rem;
+  }
+  .play-screen.fighting .choice {
+    padding: 0.36rem 0.6rem;
+  }
+}
+
 .status {
   padding: 0.55rem 0.85rem 0.5rem;
   border-bottom: 1px solid var(--line);
@@ -1114,6 +1161,8 @@ h2 {
   font-family: Kalam, cursive;
   font-size: 0.95rem;
   margin: 0.55rem 0 0;
+  /* v265: padding (not margin) so scrollIntoView keeps the "No road from…" line above the torn edge. */
+  padding-bottom: 1.45rem;
 }
 
 .map-hint {

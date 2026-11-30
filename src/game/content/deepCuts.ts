@@ -4,9 +4,10 @@ import {
   HAUL_BACK, HAUL_LOOK, HAUL_RUTS, RIBS_BACK, RIBS_BLIND, RIBS_BLIND_BUTTON, RIBS_END, RIBS_HINT, RIBS_HINT_BUTTON, RIBS_MARKED, RIBS_MARKED_BUTTON, RIBS_THROUGH,
   SLIPS_AFTER, SLIPS_BACK, SLIPS_BODY, SLIPS_END, SLIPS_LOOK, SLIPS_READ, TOLL_BACK, TOLL_BODY, TOLL_PAID, TOLL_PAY, TOLL_SAY, TOLL_SLIP, TOLL_SLIPPED,
   TOLL_WALK_ON, TURNOFF_BACK, TURNOFF_BODY, TURNOFF_RUTS, VAT_AROUND, VAT_AROUND_DONE, VAT_BACK, VAT_BODY, VAT_SLIP, WREN_BACK, WREN_BROKEN_BODY, WREN_BROKEN_BUTTON,
-  WREN_MARK, WREN_MARK_SAY, WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
+  WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
   WREN_WALK_ON_NOTHING,
 } from './ch4Lines'
+import { SPARE_SAP_LOCK } from '../sapLock'
 
 /**
  * v263: Chapter 4, The Deep Cuts. Every player-facing line is Jeramie's, word for word (content/ch4Lines.ts).
@@ -72,10 +73,12 @@ export const deepCutsScenes: Scene[] = [
       { if: BROKEN, body: WREN_BROKEN_BODY },
     ],
     choices: [
-      // Wren's Deal only unlocked the Chapter 3 trade road. It does not mark the ribs. Everyone buys the road word or walks on blind.
-      { id: 'wren-word-scrap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subScrap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { itemMin: ['scrap', 1] }] }, enable: { itemMin: ['scrap', 1] }, locked: WREN_ROAD_WORD.subScrap, effects: { still: true, remove: { scrap: 1 }, flag: { wrenRoadWord: true }, flash: WREN_ROAD_WORD_SAY } },
-      { id: 'wren-word-sap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }] }, enable: { sapMin: 1 }, locked: WREN_ROAD_WORD.subSap, effects: { still: true, sap: -1, flag: { wrenRoadWord: true }, flash: WREN_ROAD_WORD_SAY } },
-      { id: 'wren-mark', label: WREN_MARK.label, sub: WREN_MARK.sub, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRibHint' }] }, enable: { itemMin: ['scrap', 2] }, locked: WREN_MARK.sub, effects: { still: true, remove: { scrap: 2 }, flag: { wrenRibHint: true }, flash: WREN_MARK_SAY } },
+      // Wren's Deal only unlocked the Chapter 3 trade road. Everyone buys the road word (and gets the ribs hint) or walks on blind.
+      // v265: Buy the road word is the only shop row (the 2-Scrap "Buy a mark for the ribs" row is gone).
+      // It grants the ribs hint. The Sap fallback uses the same last-Sap guard as wait/rest/sleep.
+      { id: 'wren-word-scrap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subScrap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { itemMin: ['scrap', 1] }] }, enable: { itemMin: ['scrap', 1] }, locked: WREN_ROAD_WORD.subScrap, effects: { still: true, remove: { scrap: 1 }, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
+      { id: 'wren-word-sap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }, { sapMin: 1 }] }, enable: { sapMin: 2 }, locked: SPARE_SAP_LOCK, effects: { still: true, sap: -1, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
+      { id: 'wren-word-sap-dry', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }, { not: { sapMin: 1 } }] }, enable: { sapMin: 2 }, locked: WREN_ROAD_WORD.subSap, effects: { still: true, sap: -1, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
       { id: 'wren-walk', label: WREN_WALK_ON_NOTHING.label, sub: WREN_WALK_ON_NOTHING.sub, tone: 'quiet', show: { flagUnset: 'wrenPromiseBroken' }, effects: { goto: 'ch4:vat' } },
       { id: 'wren-walk-broken', label: WREN_BROKEN_BUTTON.label, sub: WREN_BROKEN_BUTTON.sub, tone: 'quiet', show: BROKEN, effects: { goto: 'ch4:vat' } },
       { id: 'back-toll', label: WREN_BACK, tone: 'quiet', effects: { goto: 'ch4:toll' } },

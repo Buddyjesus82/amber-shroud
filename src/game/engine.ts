@@ -563,9 +563,20 @@ const VISIT_FLAGS = ['restedHere', 'kaelenDropsHere', 'maskedDrop']
 export const DOWN_SCRAP_LINE = (n: number) => `You wake lighter. Scrap -${n}.`
 export const DOWN_DROP_LINE = 'You wake lighter. A Drop is gone.'
 
+/**
+ * v265 cap (flagged for Jeramie): generic Down still computes half the scrap pile, rounded down,
+ * or a Drop when that would be nothing. The Command Tent "Scrap -14" was that half rule on a 28-Scrap
+ * pile — not a tent-specific wipe, and not a full wipe. Other regular Scrap losses (rescue, the Choke
+ * ambush) take 1. This constant is a separate, reversible cap: raise it (or drop the Math.min) to
+ * restore the uncapped half.
+ */
+export const DOWN_SCRAP_CAP = 1
 function downLoss(state: GameState): { item: ItemId; n: number; line: string } | null {
   const half = Math.floor((state.items.scrap ?? 0) / 2)
-  if (half > 0) return { item: 'scrap', n: half, line: DOWN_SCRAP_LINE(half) }
+  if (half > 0) {
+    const n = Math.min(DOWN_SCRAP_CAP, half)
+    return { item: 'scrap', n, line: DOWN_SCRAP_LINE(n) }
+  }
   if ((state.items.vial_drop ?? 0) > 0) return { item: 'vial_drop', n: 1, line: DOWN_DROP_LINE }
   return null
 }
@@ -763,6 +774,10 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
     return applyEffect({ ...state, flags, flash: undefined }, { ...pending, cacheCommit: true })
   }
   if (opensCacheRun(state, fx)) return showCacheConfirm(state, fx)
+  // v265: Wren's "Buy the road word" cannot spend the last Sap (same guard as wait/rest/sleep).
+  if (fx.flag?.wrenRoadWord && (fx.sap ?? 0) < 0 && state.sap < 2) {
+    return persist({ ...state, flash: SPARE_SAP_LOCK })
+  }
   // v218: Clean Passage. Leaving a trader stays roll-free (v89).
   if (!isVendorScene(state.sceneId)) fx = passageCheck(state, fx)
   // v186: Chapter Two released, the End card's Continue opens it in place (same as the code on that card).
@@ -1460,7 +1475,7 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
     const kind = next.flags.encounterKind
     const sign = downedSign({ ...next, health: 0 })
     if (sign) note = `${note}\n\n${sign}`
-    // Going down costs: half your scrap, rounded down, or a Drop when that would be nothing.
+    // Going down costs: half your scrap, rounded down and capped at DOWN_SCRAP_CAP, or a Drop when that would be nothing.
     // v264: a Choke pack-leader loss replaces that rule (exactly 1 Scrap if carried, nothing if not;
     // never a Drop, never "Scrap -0"), folded into the single existing Down line.
     {
@@ -1846,6 +1861,12 @@ export function drinkDrop(state: GameState): GameState {
 }
 
 export const SALVE_FULL_HEALTH = 'You are not hurt. The salve stays in the tin.'
+/** Flagged for approval (v265). Button label when a Resin Salve can be used, placed like Drink a Drop.
+ * Options: (1) Bind a Resin Salve · +3 Health
+ *          (2) Use a Resin Salve · +3 Health
+ *          (3) Bind the wound · +3 Health
+ */
+export const BIND_SALVE_BUTTON = 'Bind a Resin Salve · +3 Health'
 
 /** Same effect as the Gear sheet's Bind button. */
 export const BIND_SALVE: Effect = {

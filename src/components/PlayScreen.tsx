@@ -8,6 +8,8 @@ import {
   bodyOf,
   canScavenge,
   canSkim,
+  BIND_SALVE_BUTTON,
+  bindSalve,
   drinkDrop,
   heatTone,
   healthLabel,
@@ -27,7 +29,7 @@ import { heatFactions, heatRiseLine } from '../game/heat'
 import { effectPills, listedKit } from '../game/kit'
 import { isMawExit, showMapButton } from '../game/map'
 import { roadChoices } from '../game/returnRoad'
-import { encounterSpeaker, isEncounterResult } from '../game/encounter'
+import { encounterSpeaker, HEALTH_MAX, isEncounterResult } from '../game/encounter'
 import { coverBand, playCoverFile, playCoverKey } from '../game/art'
 import { HANDS_MAX, handsLeft, handsPips } from '../game/hands'
 import { bayLookout } from '../game/campJob'
@@ -142,6 +144,8 @@ function cap(s: string): string {
 
 /** v157: The Stairs read the same from the Court as in the opening: no hub sub-label. */
 const NO_HUB_LABEL = new Set<string>([STAIRS])
+/** v265: the Gullet Descent is the drop between places, not Red Maw Approach ground: its own title only. */
+const NO_GULLET_HUB = (id: string) => id === 'maw:gullet'
 
 export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Props) {
   const scene = sceneOf(state)
@@ -218,7 +222,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
     if (HOLD_RESULTS && moved && next.flash && !fightResult && !noteOnly && !maskedOnQuiet && !newChapter && scene.kind !== 'crisis') {
       const heldNext: HeldScreen = {
         title: placeTitle,
-        meta: scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) && hub.name !== placeTitle ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null,
+        meta: scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) && !NO_GULLET_HUB(scene.id) && hub.name !== placeTitle ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null,
         // His cover never wears a speaker's name.
         face: isMaskedFlash(next.flash) ? null : face,
         body: shownText(state, bodyOf(state)),
@@ -519,7 +523,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
 
 
   return (
-    <div className={`screen play-screen${split ? ' play-split' : ''}`}>
+    <div className={`screen play-screen${split ? ' play-split' : ''}${state.flags.encounterHere && !held ? ' fighting' : ''}`}>
       <header className="status">
         <div className="status-row">
           <button type="button" className="brand" onClick={onTitle} title="Title">
@@ -582,7 +586,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
         <div className="place-line">
           <strong>{held ? held.title : placeTitle}</strong>
           <span className="place-meta">
-            {held ? held.meta : scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) && hub.name !== placeTitle ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null}
+            {held ? held.meta : scene.id === 'maw:zafir' ? VARRO_STALL : hub && !NO_HUB_LABEL.has(scene.id) && !NO_GULLET_HUB(scene.id) && hub.name !== placeTitle ? hub.name : scene.id === 'ch1:storm' ? 'Camp-04' : scene.chapterId === 'cache-run' ? cap(ROADS[state.door].name) : null}
             {savedCue ? <em className="saved-cue">Saved</em> : null}
           </span>
         </div>
@@ -602,7 +606,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
           {(held ? held.body : shownText(state, bodyOf(state)))
             .split('\n\n')
             .map((p, i) => (
-              <p key={i} className={/^[A-Z][A-Z'-]* ♥ \d/.test(p) ? 'fight-stat' : undefined}>{p}</p>
+              <p key={i} className={/^[A-Z][A-Z' -]* ♥ \d/.test(p) ? 'fight-stat' : undefined}>{p}</p>
             ))}
           {held ? <p className="flash result-flash">{held.result}</p> : null}
           {state.flash && !overlay && !held ? <p className="flash">{shownText(state, state.flash)}</p> : null}
@@ -674,6 +678,12 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
         {(state.items.vial_drop ?? 0) > 0 && !held ? (
           <button type="button" className="text-link drink" onClick={() => { pendingReport.current = { kind: 'button', id: 'drink', label: 'Drink a Drop' }; play(drinkDrop(state)) }}>
             Drink a Drop · +3 Sap
+          </button>
+        ) : null}
+        {/* v265: a heal sits with the Drop: a Resin Salve and missing Health. Same as typed heal / Gear > Bind. Label flagged for approval. */}
+        {(state.items.salve ?? 0) > 0 && (state.health ?? HEALTH_MAX) < (state.healthMax ?? HEALTH_MAX) && !held && !overlay ? (
+          <button type="button" className="text-link drink" onClick={() => { pendingReport.current = { kind: 'button', id: 'heal', label: BIND_SALVE_BUTTON }; play(bindSalve(state)) }}>
+            {BIND_SALVE_BUTTON}
           </button>
         ) : null}
         {showDo ? (

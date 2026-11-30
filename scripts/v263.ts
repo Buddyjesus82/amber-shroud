@@ -231,21 +231,16 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
 
   const none = wrenAt({})
   ok(sceneProse(none) === `${L.WREN_NOPROMISE_BODY}\n\n${L.WREN_NOPROMISE_SAY}`, 'no promise: body exact')
-  ok(ids(none).join() === 'wren-word-scrap,wren-mark,wren-walk,back-toll', `no promise rows: ${ids(none).join()}`)
-  ok(row(none, 'wren-word-scrap')?.label === 'Buy the road word' && row(none, 'wren-word-scrap')?.sub === 'Needs: 1 Scrap.' && row({ ...none, items: { ...none.items, scrap: 0 } }, 'wren-word-sap')?.sub === 'Needs: 1 Sap.' && row(none, 'wren-mark')?.label === 'Buy a mark for the ribs' && row(none, 'wren-mark')?.sub === 'Needs: 2 Scrap.' && row(none, 'wren-walk')?.sub === 'Nothing free.', 'no promise: labels exact')
+  ok(ids(none).join() === 'wren-word-scrap,wren-walk,back-toll', `no promise rows: ${ids(none).join()}`)
+  ok(row(none, 'wren-word-scrap')?.label === 'Buy the road word' && row(none, 'wren-word-scrap')?.sub === 'Needs: 1 Scrap.' && row({ ...none, items: { ...none.items, scrap: 0 } }, 'wren-word-sap')?.sub === 'Needs: 1 Sap.' && !row(none, 'wren-mark') && row(none, 'wren-walk')?.sub === 'Nothing free.', 'no promise: only Buy the road word, no 2-Scrap mark row')
   const word = press(none, 'wren-word-scrap')
-  ok(word.flash === L.WREN_ROAD_WORD_SAY && word.items.scrap === none.items.scrap - 1 && !row(word, 'wren-word-sap') && !row(word, 'wren-word-scrap'), 'road word: 1 Scrap, once')
+  ok(word.flash === L.WREN_ROAD_WORD_SAY && word.items.scrap === none.items.scrap - 1 && word.flags.wrenRibHint && !row(word, 'wren-word-sap') && !row(word, 'wren-word-scrap'), 'road word: 1 Scrap, once, grants the ribs hint')
   const noScrap = { ...none, items: { ...none.items, scrap: 0 } }
-  ok(ids(noScrap).join() === 'wren-word-sap,wren-mark,wren-walk,back-toll', `no Scrap: the Sap row (${ids(noScrap).join()})`)
+  ok(ids(noScrap).join() === 'wren-word-sap,wren-walk,back-toll', `no Scrap: the Sap row (${ids(noScrap).join()})`)
   const wordSap = press(noScrap, 'wren-word-sap')
-  ok(wordSap.flash === L.WREN_ROAD_WORD_SAY && wordSap.sap === none.sap - 1 && (wordSap.items.scrap ?? 0) === 0 && !row(wordSap, 'wren-word-scrap') && !row(wordSap, 'wren-word-sap'), 'road word: or 1 Sap, once')
-  const rich = { ...none, items: { ...none.items, scrap: 2 } }
-  const mark = press(rich, 'wren-mark')
-  ok(mark.flash === L.WREN_MARK_SAY && (mark.items.scrap ?? 0) === 0 && mark.flags.wrenRibHint && !row(mark, 'wren-mark'), 'mark: 2 Scrap, sets wrenRibHint, once')
-  const poor = { ...none, items: { ...none.items, scrap: 1 } }
-  ok(!isChoiceOn(poor, row(poor, 'wren-mark')?.enable) && row(poor, 'wren-mark')?.locked === 'Needs: 2 Scrap.', 'lock: Needs: 2 Scrap.')
+  ok(wordSap.flash === L.WREN_ROAD_WORD_SAY && wordSap.sap === none.sap - 1 && (wordSap.items.scrap ?? 0) === 0 && wordSap.flags.wrenRibHint && !row(wordSap, 'wren-word-scrap') && !row(wordSap, 'wren-word-sap'), 'road word: or 1 Sap, once, grants the ribs hint')
   const empty = { ...none, sap: 0, items: { ...none.items, scrap: 0 } }
-  ok(!isChoiceOn(empty, row(empty, 'wren-word-sap')?.enable) && row(empty, 'wren-word-sap')?.locked === 'Needs: 1 Sap.' && row(empty, 'wren-word-scrap') === undefined && row(empty, 'wren-mark')?.locked === 'Needs: 2 Scrap.', 'locks: Needs: 1 Sap. (no Scrap, no Sap)')
+  ok(!isChoiceOn(empty, row(empty, 'wren-word-sap-dry')?.enable) && row(empty, 'wren-word-sap-dry')?.locked === 'Needs: 1 Sap.' && row(empty, 'wren-word-scrap') === undefined && !row(empty, 'wren-mark'), 'locks: Needs: 1 Sap. (no Scrap, no Sap)')
   ok(row(none, 'wren-word-scrap')?.locked === 'Needs: 1 Scrap.', 'Scrap row lock text: Needs: 1 Scrap.')
   const walk = press(none, 'wren-walk')
   ok(walk.sceneId === 'ch4:vat' && !walk.flags.wrenMarkedRibs && !walk.flags.wrenRibHint, 'Walk on, nothing bought: ribs stay blind')
