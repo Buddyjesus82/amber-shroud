@@ -1,6 +1,7 @@
 import { isPressureOverlay } from './hunter'
 import { currentNode, hubMapOf, seenOf } from './map'
 import type { Choice, DoorId, Effect, GameState } from './types'
+import { CHOKE_APPROACH, CH4_FORK_NO_PROMISE_SUB } from './content/ch4Lines'
 
 /**
  * v138: the road back and forth between a door's home ground and the Red Maw, once Chapter One is done.
@@ -20,6 +21,11 @@ export const CLIMB_OUT: Record<DoorId, string> = {
 }
 
 export const CH3_CLIMB_OUT = new Set(['ch3:junction', 'ch3:rustvein', 'ch3:causeway', 'ch3:ossuary'])
+/** v263: in Chapter 4 the only climb-out is the Red-Dust Choke ("Toward the Approach"). The Ossuary Cut leads into the chapter. */
+export const CH4_CLIMB_OUT = 'ch4:choke'
+/** v263: the two fork steps off the Ossuary Cut: 1 Sap, no road fight. */
+export const CH4_FORK_SAP = 1
+export const CH4_FORK_LOCK = 'Needs: 1 Sap.'
 
 /** Mid-chapter Maw pins that stay open if already seen. The Lip is never among them. */
 export const ALLOWED_MAW_SCENES = new Set(['maw:rim', 'maw:market', 'maw:stilt', 'maw:smoke', 'maw:tuner'])
@@ -79,6 +85,7 @@ export function midChapterAwayMap(state: Pick<GameState, 'flags' | 'chapterId' |
   if (id.startsWith('maw:') || state.hubId === 'redmaw') return true
   if (id.startsWith('spine:') || id.startsWith('camp:') || id.startsWith('thresh:') || id.startsWith('roam:')) return true
   if (id.startsWith('ch3:') || state.hubId === 'barrow') return true
+  if (id.startsWith('ch4:') || state.hubId === 'deepcuts') return true
   return false
 }
 
@@ -93,8 +100,9 @@ export function mawPinOpen(state: GameState, sceneId: string): boolean {
 
 export function climbOutOf(state: Pick<GameState, 'door' | 'flags' | 'chapterId' | 'sceneId'>): string {
   const stored = typeof state.flags.returnAt === 'string' && state.flags.returnAt ? state.flags.returnAt : ''
-  if (CH3_CLIMB_OUT.has(stored)) return stored
+  if (CH3_CLIMB_OUT.has(stored) || stored === CH4_CLIMB_OUT) return stored
   if (state.chapterId === 'luminspire' || state.flags.chapter2Done) {
+    if (state.flags.chapter3Done) return CH4_CLIMB_OUT
     if (CH3_CLIMB_OUT.has(state.sceneId)) return state.sceneId
     return stored && CH3_CLIMB_OUT.has(stored) ? stored : 'ch3:junction'
   }
@@ -106,7 +114,16 @@ export function atCh2ClimbOut(state: Pick<GameState, 'door' | 'sceneId' | 'flags
 }
 
 export function atCh3ClimbOut(state: Pick<GameState, 'sceneId' | 'flags' | 'chapterId'>): boolean {
-  return state.chapterId === 'luminspire' && !!state.flags.ch3Out && CH3_CLIMB_OUT.has(state.sceneId)
+  return state.chapterId === 'luminspire' && !!state.flags.ch3Out && !state.flags.chapter3Done && CH3_CLIMB_OUT.has(state.sceneId)
+}
+
+/** v263: Chapter 4 climbs out only at the Choke. */
+export function atCh4ClimbOut(state: Pick<GameState, 'sceneId' | 'flags' | 'chapterId'>): boolean {
+  return state.chapterId === 'luminspire' && !!state.flags.ch3Out && !!state.flags.chapter3Done && state.sceneId === CH4_CLIMB_OUT
+}
+
+function ch3Hub(state: Pick<GameState, 'flags'>): string {
+  return state.flags.chapter3Done ? 'deepcuts' : 'barrow'
 }
 
 /** Chapter One is over and you are on a hub, not on the Cache Run. */
@@ -153,7 +170,7 @@ function fx(home: Home | null, state: GameState): Effect {
 export function climbToApproachEffect(state: GameState): Effect {
   const chapter =
     state.chapterId === 'luminspire' || state.flags.chapter2Done ? 'luminspire' : 'into-the-maw'
-  const hub = chapter === 'luminspire' ? 'barrow' : state.door === 'prisoner' ? 'ch2p' : state.door === 'vessel' ? 'ch2v' : 'ch2o'
+  const hub = chapter === 'luminspire' ? ch3Hub(state) : state.door === 'prisoner' ? 'ch2p' : state.door === 'vessel' ? 'ch2v' : 'ch2o'
   return roadFx(state, 'ch2:approach', {
     leaveHub: true,
     flag: { returnAt: state.sceneId, returnChapter: chapter, returnHub: hub },
@@ -168,7 +185,7 @@ function approachToRimEffect(state: GameState): Effect {
     typeof state.flags.returnHub === 'string' && state.flags.returnHub
       ? state.flags.returnHub
       : chapter === 'luminspire'
-        ? 'barrow'
+        ? ch3Hub(state)
         : state.door === 'prisoner'
           ? 'ch2p'
           : state.door === 'vessel'
@@ -186,9 +203,10 @@ function rimToApproachEffect(state: GameState): Effect {
 
 function approachToClimbEffect(state: GameState): Effect {
   const dest = climbOutOf(state)
-  const ch3 = CH3_CLIMB_OUT.has(dest)
+  const ch4 = dest === CH4_CLIMB_OUT
+  const ch3 = CH3_CLIMB_OUT.has(dest) || ch4
   return roadFx(state, dest, {
-    enterHub: ch3 ? 'barrow' : undefined,
+    enterHub: ch3 ? (ch4 ? 'deepcuts' : 'barrow') : undefined,
     leaveHub: ch3 ? undefined : true,
     unsetFlag: ['returnAt', 'returnChapter', 'returnHub'],
   })
@@ -201,7 +219,8 @@ export function roadToMaw(state: GameState): Choice | null {
     if (state.sceneId === 'ch2:approach' && state.flags.returnAt) {
       return row('road-maw', 'Walk back to Red Maw', approachToRimEffect(state))
     }
-    if (state.sceneId === 'ch3:ossuary') return null
+    // The Ossuary Cut and the Choke use their own rows (Toward Red Maw, Toward the Approach).
+    if (state.sceneId === 'ch3:ossuary' || state.sceneId === CH4_CLIMB_OUT) return null
     if (atCh2ClimbOut(state) || (atCh3ClimbOut(state) && state.sceneId !== 'ch3:ossuary')) {
       return row('road-maw', 'Walk back to Red Maw', climbToApproachEffect(state))
     }
@@ -249,20 +268,45 @@ export function roadChoice(state: GameState): Choice | null {
   return roadChoices(state)[0] ?? null
 }
 
-/** Rewrite the Ossuary "Toward Red Maw" still into the first trek leg once Chapter 3 is on its feet. */
+/** v263: a fork step off the Ossuary Cut. The first one starts Chapter 4 (chapter3Done; see ch4.ts). */
+export function ch4ForkEffect(goto: 'ch4:choke' | 'ch4:turnoff'): Effect {
+  return { goto, sap: -CH4_FORK_SAP, flag: { chapter3Done: true } }
+}
+
+function ossuaryToward(state: GameState, c: Choice): Choice {
+  return {
+    ...c,
+    sub: state.flags.wrenPromise ? c.sub : CH4_FORK_NO_PROMISE_SUB,
+    enable: { sapMin: CH4_FORK_SAP },
+    locked: CH4_FORK_LOCK,
+    effects: ch4ForkEffect('ch4:choke'),
+  }
+}
+
+function chokeApproach(state: GameState, c: Choice): Choice {
+  return { ...c, enable: { sapMin: ROAD_SAP + 1 }, locked: ROAD_NEED_LOCK, effects: climbToApproachEffect(state) }
+}
+
+/**
+ * v262 rewrote the Ossuary "Toward Red Maw" into the trek. v263 (Jeramie): the Ossuary fork walks into Chapter 4
+ * (Toward Red Maw to the Red-Dust Choke, the unmarked track to the Blank Turnoff, 1 Sap each, no road fight),
+ * and the v262 trek moves onto the Choke's "Toward the Approach" (2 Sap, Needs 3, road fights, same back down).
+ */
 export function withOssuaryRoad(state: GameState, rows: Choice[]): Choice[] {
-  if (state.sceneId !== 'ch3:ossuary' || !state.flags.ch3Out || !onFoot(state) || !state.flags.chapter1Done) return rows
-  return rows.map((c) =>
-    c.id === 'toward-redmaw'
-      ? {
-          ...c,
-          sub: ROAD_COST_SUB,
-          enable: { sapMin: ROAD_SAP + 1 },
-          locked: ROAD_NEED_LOCK,
-          effects: climbToApproachEffect(state),
-        }
-      : c,
-  )
+  if (!state.flags.ch3Out || !onFoot(state) || !state.flags.chapter1Done) return rows
+  if (state.sceneId === 'ch3:ossuary') {
+    return rows.map((c) =>
+      c.id === 'toward-redmaw'
+        ? ossuaryToward(state, c)
+        : c.id === 'unmarked-track'
+          ? { ...c, enable: { sapMin: CH4_FORK_SAP }, locked: CH4_FORK_LOCK, effects: ch4ForkEffect('ch4:turnoff') }
+          : c,
+    )
+  }
+  if (state.sceneId === CH4_CLIMB_OUT) {
+    return rows.map((c) => (c.id === 'toward-approach' && midChapterTrek(state) ? chokeApproach(state, c) : c))
+  }
+  return rows
 }
 
 function norm(text: string): string {
@@ -294,7 +338,7 @@ export function roadPhrase(state: GameState, text: string): RoadPhrase | null {
   const hay = norm(text)
   if (!hay) return null
   if (midChapterTrek(state) && TO_DOWN.test(hay)) return 'down'
-  const canMawPhrase = !!state.hubId || midChapterTrek(state) || state.sceneId === 'ch2:approach' || atCh2ClimbOut(state) || atCh3ClimbOut(state)
+  const canMawPhrase = !!state.hubId || midChapterTrek(state) || state.sceneId === 'ch2:approach' || atCh2ClimbOut(state) || atCh3ClimbOut(state) || atCh4ClimbOut(state)
   if (canMawPhrase && TO_MAW.test(hay)) return 'maw'
   if (!state.hubId) return null
   if (state.hubId !== 'redmaw') return TO_MAW.test(hay) ? 'maw' : null
@@ -308,7 +352,12 @@ export function roadFromText(state: GameState, text: string): Choice | null {
   const phrase = roadPhrase(state, text)
   if (phrase === 'maw') {
     if (state.sceneId === 'ch3:ossuary' && state.flags.ch3Out) {
-      return row('toward-redmaw', 'Toward Red Maw', climbToApproachEffect(state))
+      return ossuaryToward(state, { id: 'toward-redmaw', label: 'Toward Red Maw', sub: 'Where Wren pointed.', tone: 'quiet', effects: {} })
+    }
+    if (atCh4ClimbOut(state)) {
+      // Mid-ambush the choke is not a road yet.
+      if (!state.flags.chokeAmbushDone && !state.flags.chokeRanVisit) return null
+      return chokeApproach(state, { id: 'toward-approach', label: CHOKE_APPROACH.label, sub: CHOKE_APPROACH.sub, tone: 'quiet', effects: {} })
     }
     return roadToMaw(state)
   }

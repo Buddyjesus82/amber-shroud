@@ -11,7 +11,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v262'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v262'"), 'build v224')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v263'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'"), 'build v224')
 ok(readFileSync('public/sw.js', 'utf8').includes('covers/bone-wash-hunter.jpg') && readFileSync('public/sw.js', 'utf8').includes('covers/jodi-tarp.jpg'), 'sw precaches the new covers')
 
 function outcast(sceneId: string, extra: Partial<GameState> = {}): GameState {

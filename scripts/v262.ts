@@ -7,7 +7,7 @@ import type { DoorId, GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v262'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v262'"), 'build v262')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v263'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'"), 'build v262')
 ok(ROAD_SAP === 2 && ROAD_COST_SUB === 'Costs 2 Sap. The road can find you.' && ROAD_NEED_LOCK === 'Needs: 3 Sap', 'approved cost lines')
 ok(readFileSync('src/components/PlayScreen.tsx', 'utf8').includes('roadChoices') && readFileSync('src/game/returnRoad.ts', 'utf8').includes("'Walk back down'"), 'Walk back down is offered through the road rows')
 
@@ -229,12 +229,19 @@ for (const door of DOORS) {
   s = d2 ? clear(applyEffect(s, d2.effects)) : s
   ok(s.sceneId === 'ch3:junction' && s.hubId === 'barrow' && s.chapterId === 'luminspire' && !s.flags.returnAt, `Ch3 walk back down returns to the Junction (${s.sceneId}/${s.chapterId}/${s.hubId}/${s.flags.returnAt})`)
 
+  // v263 (Jeramie, call 1): Ossuary Toward Red Maw is now the plain 1-Sap step to the Red-Dust Choke (no road fight);
+  // this v262 trek moved, unchanged, onto the Choke's "Toward the Approach".
   const ossuary = { ...junction, sceneId: 'ch3:ossuary', sap: 8, health: 8 }
   const toward = visibleChoices(ossuary).find((c) => c.id === 'toward-redmaw')
-  ok(toward && toward.label === 'Toward Red Maw' && toward.sub === ROAD_COST_SUB, 'Ossuary Toward Red Maw becomes the trek')
+  ok(toward && toward.label === 'Toward Red Maw' && toward.sub !== ROAD_COST_SUB && toward.effects.goto === 'ch4:choke' && toward.effects.sap === -1 && !toward.effects.homeRoad, 'Ossuary Toward Red Maw is the 1-Sap step to the Choke (v263)')
   ok(toward && !toward.effects.still, 'Ossuary Not yet. still is retired')
-  const walked = applyEffect(ossuary, toward!.effects)
-  ok(walked.sceneId === 'ch2:approach' && walked.flags.returnAt === 'ch3:ossuary', 'Toward Red Maw starts the two-leg road')
+  const atChoke = applyEffect(ossuary, toward!.effects)
+  ok(atChoke.sceneId === 'ch4:choke' && atChoke.sap === 7 && !atChoke.flags.encounterHere && !atChoke.flags.hunterHere && !atChoke.flags.strayHunterHere, 'the step lands at the Choke with no road fight')
+  const choke = { ...atChoke, flags: { ...atChoke.flags, chokeAmbushDone: true }, flash: undefined }
+  const trek = visibleChoices(choke).find((c) => c.id === 'toward-approach')
+  ok(trek && trek.sub === 'The old road to the Rim.' && trek.locked === ROAD_NEED_LOCK && trek.enable?.sapMin === ROAD_SAP + 1 && trek.effects.sap === -ROAD_SAP && trek.effects.homeRoad, 'the Choke carries the trek (2 Sap, Needs 3, road fight)')
+  const walked = applyEffect(choke, trek!.effects)
+  ok(walked.sceneId === 'ch2:approach' && walked.flags.returnAt === 'ch4:choke', 'Toward the Approach starts the two-leg road')
 }
 
 // Chapter 1 return roads are untouched.

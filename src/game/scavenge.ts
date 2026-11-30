@@ -79,7 +79,7 @@ export function canScavenge(state: GameState): boolean {
   // v259: none while Ossa says the name. "Give her the quiet" is the only way on.
   if (id === 'maw:ossa-name') return false
   if (id === 'ch3:trench' || id === 'ch3:relay') return true
-  if (id.startsWith('crisis:') || id.startsWith('open:') || id.startsWith('ch1:') || id.startsWith('ch2:') || id.startsWith('ch3:')) {
+  if (id.startsWith('crisis:') || id.startsWith('open:') || id.startsWith('ch1:') || id.startsWith('ch2:') || id.startsWith('ch3:') || id.startsWith('ch4:')) {
     return false
   }
   return true

@@ -11,9 +11,10 @@ import { fightVerbButton, fightVerbHit } from './fightVerbs'
 import { BATON_SKIP_LINE, BATON_STUN_LINE, FOREMAN_LINE, PACK_CALL_LINE, PACK_HOUND_LINE, PIERCE_LINE, RIG_GUARDS_LINE, RIG_PATROL_LINE, SEEKER_HANDLER_LINE, SKIFF_BOARD_LABEL, SKIFF_BOARD_SUB, SKIFF_CRASH, SKIFF_HULL_LINE, SKIFF_LINE, SKIFF_REWARD, SKIFF_RUN_LINE, SKIFF_RUN_SUB, SKIFF_STEER_LABEL, SKIFF_STEER_SUB, SKIFF_WIN, WRENCH_MECH_LINE } from './v203Lines'
 export { OVERTIME_LINE, PACK_HOUND_LINE, RIG_GUARDS_LINE } from './v203Lines'
 import type { Choice, Effect, FlagMap, GameState, ItemId } from './types'
+import { AMBUSH_FOE, AMBUSH_INTRO, AMBUSH_WIN } from './content/ch4Lines'
 import { hash, OPENERS, sandAnswers, PAIR_LINE, HUSK_CONTROLLER_LINE, sandGripLine, TERRAINS, terrainPool, type Terrain, type TerrainId } from './fightTricks'
 
-export type EncounterKind = 'jackal' | 'cutter' | 'courtguard' | 'tick' | 'pup' | 'scavenger' | 'patrol' | 'handler' | 'hound' | 'overseer' | 'collector' | 'carapace' | 'husk' | 'runner' | 'strayhunter' | 'strayhound' | 'masked' | 'ribworm' | 'greg' | 'dragoon' | 'seekerpatrol' | 'drilllead' | 'leech' | 'moth' | 'thaliaguard' | 'lockboss' | 'rigpatrol' | 'seekerhandler' | 'packhound' | 'skiff' | 'foreman' | 'rigguard' | 'sablewave' | 'vex' | 'ash'
+export type EncounterKind = 'jackal' | 'cutter' | 'courtguard' | 'tick' | 'pup' | 'scavenger' | 'patrol' | 'handler' | 'hound' | 'overseer' | 'collector' | 'carapace' | 'husk' | 'runner' | 'strayhunter' | 'strayhound' | 'masked' | 'ribworm' | 'greg' | 'dragoon' | 'seekerpatrol' | 'drilllead' | 'leech' | 'moth' | 'thaliaguard' | 'lockboss' | 'rigpatrol' | 'seekerhandler' | 'packhound' | 'skiff' | 'foreman' | 'rigguard' | 'sablewave' | 'vex' | 'ash' | 'packleader'
 
 export { SABLE_WAVE1, SABLE_WAVE2 } from './encounterLines'
 import { SABLE_WAVE1, SABLE_WAVE2, SABLE_WON_LINE } from './encounterLines'
@@ -190,6 +191,8 @@ const SPECS: Spec[] = [
   // v206 DRAFT: Chapter Three vault fight, back to back. Stats approved (pt1052u).
   { kind: 'vex', name: 'Vex Ironhand', strike: 4, shell: 2, hp: 6, line: 'The first: Vex Ironhand.' },
   { kind: 'ash', name: 'Ash Vane', strike: 4, shell: 3, hp: 5, line: 'The second: Ash Vane steps in behind him.' },
+  // v263: Chapter 4, the Red-Dust Choke ambush. Stats locked by Jeramie (2026-11-27). No Stray Heat, win or lose.
+  { kind: 'packleader', name: AMBUSH_FOE.name, strike: AMBUSH_FOE.strike, shell: AMBUSH_FOE.shell, hp: AMBUSH_FOE.health, line: AMBUSH_INTRO },
   {
     kind: 'husk',
     name: 'Amber Husk',
@@ -500,6 +503,8 @@ export function clashOf(state: GameState, floor = DAMAGE_FLOOR): Clash {
 /** Short stat label: the last word of the name, in caps (CUTTER, SHARD-HOUND, VALERIUS). */
 export function statName(spec: Pick<Spec, 'name'>): string {
   if (spec.name === 'Masked Figure') return 'MASKED'
+  // v263: the fight-row label is locked whole (Jeramie): Stray pack-leader.
+  if (spec.name === AMBUSH_FOE.name) return spec.name.toUpperCase()
   const words = spec.name.trim().split(/\s+/)
   return (words[words.length - 1] ?? spec.name).toUpperCase()
 }
@@ -1582,6 +1587,16 @@ function resolveEncounterCore(
       heat,
       pressure: dmgIn > 0 ? 1 : undefined,
       flag: { encounterGrip: grip, valeriusBeaten: true, valeriusCool: true, huntQuiet: 0 },
+    })
+  }
+
+  // v263: the Choke pack-leader. The approved win line, no loot, no Heat. The choke opens.
+  if (theirHp <= 0 && spec.kind === 'packleader') {
+    return holdKill(state, spec, [AMBUSH_WIN, stood], {
+      health: healthDelta,
+      sap,
+      pressure: dmgIn > 0 ? 1 : undefined,
+      flag: { encounterGrip: grip, chokeAmbushDone: true },
     })
   }
 

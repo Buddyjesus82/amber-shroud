@@ -143,6 +143,8 @@ export type Effect = {
   courtyardPull?: 'slow' | 'rip'
   /** v155: a 1-in-oneIn seeded chance of losing `health`. The loss shows on its own line. */
   risk?: { oneIn: number; health: number }
+  /** v263: Chapter 4 rolls (Run the dust, the Vat Post slip, a blind rib gap), resolved in applyEffect. */
+  ch4?: 'dust' | 'vatSlip' | 'gap'
   /** v192: a 1-in-oneIn seeded chance of `scrap` more Scrap. The extra shows on its own line. */
   bonusScrap?: { oneIn: number; scrap: number; line: string }
   /** v194: Prisoner camp wire exit. Needs guardDown; on foot (no striderHot) costs Health 3 and Sap 1 more. */

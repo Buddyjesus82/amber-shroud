@@ -18,7 +18,8 @@ export function chapterTwoHub(state: { door?: GameState['door']; sceneId?: strin
     id.startsWith('camp:') ||
     id.startsWith('thresh:') ||
     id.startsWith('roam:') ||
-    id.startsWith('ch3:')
+    id.startsWith('ch3:') ||
+    id.startsWith('ch4:')
   ) {
     return null
   }
@@ -247,6 +248,8 @@ export const FOG_HUBS: Record<string, { seen: string; full: string }> = {
   spine: { seen: 'spineSeen', full: 'spineMap' },
   threshold: { seen: 'threshSeen', full: 'threshMap' },
   barrow: { seen: 'barrowSeen', full: 'barrowMap' },
+  // v263: Chapter 4, The Deep Cuts. No full map exists; it fills in as you walk it.
+  deepcuts: { seen: 'deepcutsSeen', full: 'deepcutsMap' },
   redmaw: { seen: 'mawSeen', full: 'mawMap' },
   ch2p: { seen: 'ch2pSeen', full: 'ch2pMap' },
   ch2o: { seen: 'ch2oSeen', full: 'ch2oMap' },
@@ -382,7 +385,9 @@ export function showMapButton(state: GameState): boolean {
   if (confirmPending(state)) return false
   const scene = getScene(state.sceneId, state.door)
   const hub = state.hubId ? HUBS[state.hubId] : null
-  const barrow = state.hubId === 'barrow' && state.sceneId.startsWith('ch3:')
+  // v263: the Deep Cuts (Chapter 4, and the Ossuary Cut once it starts) use the same rule as the Barrow Trails.
+  const deep = state.hubId === 'deepcuts' && (state.sceneId.startsWith('ch4:') || state.sceneId === 'ch3:ossuary')
+  const barrow = (state.hubId === 'barrow' && state.sceneId.startsWith('ch3:')) || deep
   const ch2 = !!chapterTwoHub(state)
   return (
     (!!hub || state.chapterId === 'cache-run' || barrow || ch2) &&
@@ -521,6 +526,7 @@ export function drawnMap(state: GameState): HubMapDef | null {
     map.hubId === 'spine' ? 'spine:' :
     map.hubId === 'threshold' ? 'thresh:' :
     map.hubId === 'barrow' ? 'ch3:' :
+    map.hubId === 'deepcuts' ? 'ch4:' :
     map.hubId === 'redmaw' ? 'maw:' :
     map.hubId === 'ch2p' || map.hubId === 'ch2o' || map.hubId === 'ch2v' ? 'ch2:' :
     `${map.hubId}:`
