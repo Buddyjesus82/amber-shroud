@@ -12,6 +12,9 @@ import { CHOKE_APPROACH, CH4_FORK_NO_PROMISE_SUB } from './content/ch4Lines'
  */
 export const ROAD_SAP = 2
 export const ROAD_NEED_LOCK = `Needs: ${ROAD_SAP + 1} Sap`
+/** Legs that land on mid-return Approach (climb-out / Rim / Choke → Approach): two 2-Sap legs plus the last-Sap lock. */
+export const ROAD_INTO_NEED = ROAD_SAP * 2 + ROAD_SAP
+export const ROAD_INTO_LOCK = `Needs: ${ROAD_INTO_NEED} Sap`
 export const ROAD_COST_SUB = `Costs ${ROAD_SAP} Sap. The road can find you.`
 
 export const CLIMB_OUT: Record<DoorId, string> = {
@@ -149,14 +152,14 @@ function roadFx(state: GameState, goto: string, extra?: { enterHub?: string; lea
   }
 }
 
-function row(id: string, label: string, effects: Effect): Choice {
+function row(id: string, label: string, effects: Effect, need = ROAD_SAP + 1): Choice {
   return {
     id,
     label,
     sub: ROAD_COST_SUB,
     tone: 'quiet',
-    enable: { sapMin: ROAD_SAP + 1 },
-    locked: ROAD_NEED_LOCK,
+    enable: { sapMin: need },
+    locked: `Needs: ${need} Sap`,
     effects,
   }
 }
@@ -222,7 +225,7 @@ export function roadToMaw(state: GameState): Choice | null {
     // The Ossuary Cut and the Choke use their own rows (Toward Red Maw, Toward the Approach).
     if (state.sceneId === 'ch3:ossuary' || state.sceneId === CH4_CLIMB_OUT) return null
     if (atCh2ClimbOut(state) || (atCh3ClimbOut(state) && state.sceneId !== 'ch3:ossuary')) {
-      return row('road-maw', 'Walk back to Red Maw', climbToApproachEffect(state))
+      return row('road-maw', 'Walk back to Red Maw', climbToApproachEffect(state), ROAD_INTO_NEED)
     }
   }
   if (!roadsOpen(state) || !state.hubId || !HOME_HUBS.has(state.hubId)) return null
@@ -238,7 +241,7 @@ export function roadToMaw(state: GameState): Choice | null {
 export function roadDown(state: GameState): Choice | null {
   if (!midChapterTrek(state) || !onFoot(state) || !state.flags.returnAt) return null
   if (state.sceneId === 'maw:rim' && state.hubId === 'redmaw') {
-    return row('road-down', 'Walk back down', rimToApproachEffect(state))
+    return row('road-down', 'Walk back down', rimToApproachEffect(state), ROAD_INTO_NEED)
   }
   if (state.sceneId === 'ch2:approach') {
     return row('road-down', 'Walk back down', approachToClimbEffect(state))
@@ -284,7 +287,7 @@ function ossuaryToward(state: GameState, c: Choice): Choice {
 }
 
 function chokeApproach(state: GameState, c: Choice): Choice {
-  return { ...c, enable: { sapMin: ROAD_SAP + 1 }, locked: ROAD_NEED_LOCK, effects: climbToApproachEffect(state) }
+  return { ...c, enable: { sapMin: ROAD_INTO_NEED }, locked: ROAD_INTO_LOCK, effects: climbToApproachEffect(state) }
 }
 
 /**

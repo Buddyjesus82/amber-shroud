@@ -70,7 +70,13 @@ export function applyDrawResin(state: GameState): GameState {
   return next
 }
 
+/** Mid-return Approach, too dry to take either 2-Sap road, and no Drop in the bag. */
+export function midReturnApproachDry(state: Pick<GameState, 'flags' | 'sceneId' | 'sap' | 'items'>): boolean {
+  return !!state.flags.returnAt && state.sceneId === 'ch2:approach' && state.sap < 3 && (state.items.vial_drop ?? 0) <= 0
+}
+
 export function canScavenge(state: GameState): boolean {
+  if (midReturnApproachDry(state)) return true
   if (mawSpot(state)) return true
   if (!hubRoam(state)) return false
   const id = sceneOf(state)
@@ -178,16 +184,19 @@ export function rollScavenge(state: GameState): ScavengeResult {
   return out
 }
 
+const DROP_FIND: ScavengeResult = {
+  add: { vial_drop: 1 },
+  drop: true,
+  flash:
+    'Under grit: a Drop of Oasis Sap, still warm. Not a rescue. A find. Glass kisses whatever throat you have left.',
+}
+
 function rollFind(state: GameState): ScavengeResult {
+  if (midReturnApproachDry(state)) return DROP_FIND
   const roll = seed(state) % 10
   const place = state.sceneId.includes('vat') || state.sceneId.includes('vent') || state.sceneId.includes('well')
   if (roll === 0 || (place && roll === 7)) {
-    return {
-      add: { vial_drop: 1 },
-      drop: true,
-      flash:
-        'Under grit: a Drop of Oasis Sap, still warm. Not a rescue. A find. Glass kisses whatever throat you have left.',
-    }
+    return DROP_FIND
   }
   if (roll === 1) {
     return {
