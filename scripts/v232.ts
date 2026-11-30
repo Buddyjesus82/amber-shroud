@@ -10,7 +10,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v263'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'"), 'build v232')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v264'"), 'build v232')
 
 const PICKS: { door: GameState['door']; sceneId: GameState['sceneId']; hubId: NonNullable<GameState['hubId']>; label: string; flag: string; flash: string }[] = [
   {

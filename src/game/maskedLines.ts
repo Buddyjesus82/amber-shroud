@@ -17,7 +17,7 @@ export const MASKED_INTERRUPT_LINE = 'Whatever was hunting you stopped. Up the s
 export const MASKED_TOLL_LINE = 'The masked figure takes one scrap from your pack and leaves a Drop in its place. You never felt it.'
 export const MASKED_STRIKE_LINE = "You swing. He catches your wrist, looks at you through the eyeholes, and lets go. Then he's gone."
 export const MASKED_WALKS_OFF_LINE = 'He steps back into the storm. Not a scratch on him.'
-// New lines (flagged for approval).
+// Approved lines (v264: two extra glimpses, the Drop line, You take the Drop., Chase, Wait).
 export const MASKED_GLIMPSE_LINES_EXTRA = [
   'A hooded shape stands in the heat-shimmer, facing you. Then only the shimmer.',
   'On the far rise, a mask catches the light once. Nothing is standing there when you look again.',

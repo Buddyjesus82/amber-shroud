@@ -124,6 +124,6 @@ ok(k.flags.keltStatus === 'failed' && k.items.damaged_data_cylinder === 1 && k.f
 const pr = go(go(at('vessel', 'thresh:conduits'), 'breach'), 'pry')
 ok(pr.items.sealed_data_cylinder === 1 && pr.flags.keltStatus === 'failed', 'pry')
 
-ok(readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v263'") && readFileSync('src/version.ts', 'utf8').includes("'v263'"), 'v205 bump')
+ok(readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v264'") && readFileSync('src/version.ts', 'utf8').includes("'v264'"), 'v205 bump')
 console.log(fails ? `v205: ${fails} FAIL` : 'v205: all ok')
 process.exit(fails ? 1 : 0)
