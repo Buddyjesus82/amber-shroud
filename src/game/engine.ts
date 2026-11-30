@@ -28,7 +28,7 @@ import { helpText } from './help'
 import { helpRoute, HELP_HINT, HELP_TOPICS, topicText } from './helpTopics'
 import { isBayScene } from './content/bayHands'
 import { classifyLook, directedLookFlash, pressureLookFlash, roomLookEffect } from './look'
-import { ch2MapLocked, ch3MapLocked, fogged, hubMapOf, markCampSeen, matchCompass, travelGate } from './map'
+import { ch2MapLocked, ch3MapLocked, chapterTwoHub, fogged, hubMapOf, markCampSeen, matchCompass, travelGate } from './map'
 import { isChapterReleased } from './chapters'
 import { chapterThreeAfter } from './ch3'
 import { kaelenAsk } from './kaelenAsks'
@@ -36,7 +36,7 @@ import { RUBBLE_SAP, rubbleLoot, rubbleResolve } from './rubble'
 import { chapterTwoAfter, chapterTwoUnlock, isChapterTwoCode } from './ch2'
 import { CH2_ENTRY, chapterTwoSummary } from './content/intoTheMaw'
 import { COURTYARD_CLEARED, COURTYARD_PULLS, COURTYARD_RIP, COURTYARD_SLOW, CROSSHAVEN_CRANK_SLIPS, CROSSHAVEN_GATE_OPENS, MARTA_SPEAKER } from './content/luminspire'
-import { ROAD_NOT_NOW, roadChoice, isTravelText, roadPhrase, roadToMaw, roadHome } from './returnRoad'
+import { ROAD_NOT_NOW, roadChoice, roadFromText, isTravelText, roadPhrase, midChapterOnMaw, midChapterTrek, mawPinOpen, isLongClimb, withOssuaryRoad } from './returnRoad'
 import { CLOSING_PRESSURE, FORCED_PRESSURE, closingNow, homeFaction, restCoolLine, restCools } from './closing'
 import {
   atGuardStation,
@@ -991,11 +991,13 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
       next.flash = [next.flash, STRIDER_READY_FLASH].filter(Boolean).join(' ')
     }
   }
+  if (fx.leaveHub) next.hubId = null
   if (fx.enterHub) {
     const hub = HUBS[fx.enterHub]
     if (hub) {
       next.hubId = hub.id
-      if (!fx.startChapter && dest !== 'ch2:stub') next.chapterId = null
+      const keep = !!fx.keepChapter || next.chapterId === 'into-the-maw' || next.chapterId === 'luminspire'
+      if (!fx.startChapter && dest !== 'ch2:stub' && !keep) next.chapterId = null
     }
   }
 
@@ -1144,7 +1146,11 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
 
   const arrived = getScene(next.sceneId)
   if (arrived.hubId) next.hubId = arrived.hubId
-  if (arrived.chapterId) next.chapterId = arrived.chapterId
+  if (arrived.chapterId) {
+    // Mid-chapter return walks through the Approach, a Chapter 2 scene. Chapter 3 must stay Chapter 3.
+    const keepLumin = (state.chapterId === 'luminspire' || next.chapterId === 'luminspire') && (fx.keepChapter || !!state.flags.returnAt || !!next.flags.returnAt)
+    if (!keepLumin) next.chapterId = arrived.chapterId
+  }
   if (state.chapterId !== 'cache-run' && next.chapterId === 'cache-run' && !next.flags.cacheSnap) {
     next.flags = { ...next.flags, cacheSnap: cacheSnapOf(state), cacheFirst: next.sceneId }
   }
@@ -1379,8 +1385,8 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
     !clearingHunt &&
     // v187: the Sealed Way climb-back draws a road fight once, not every trip (no loot loop).
     !(state.sceneId === 'maw:hold' && state.flags.holdClimbed) &&
-    encounterGround(next) &&
-    canEncounter(next, { traveled, firstWalk })
+    (encounterGround(next) || !!fx.homeRoad) &&
+    canEncounter(next, { traveled, firstWalk, homeRoad: !!fx.homeRoad })
   ) {
     const kind = pickEncounterKind(next)
     next.flash = undefined
@@ -1705,12 +1711,28 @@ export function travelTo(state: GameState, sceneId: string): GameState {
 
 function travelToRaw(state: GameState, sceneId: string): GameState {
   if (state.sceneId === sceneId) return state
+  // Early Chapter 3: the strip must stand. The upper wash stays behind you.
+  if (state.chapterId === 'luminspire' && !state.flags.ch3Out && sceneId.startsWith('maw:')) {
+    return persist({ ...state, flash: CH2_BACKTRACK })
+  }
   if (ch3MapLocked(state, sceneId) || ch2MapLocked(state, sceneId)) return persist({ ...state, flash: ROAD_NOT_NOW })
-  if (chapterTwoLocked(state) && !sceneId.startsWith('ch2:')) {
-    // A button on this screen that goes there (the Vessel market and stilt rows, a Back) still works.
+  // Mid-chapter at the Maw: the Lip and any unlisted pin stay shut. Reuse "Not now."
+  // From a chapter sheet, a skip to Maw ground is still the upper-wash line.
+  if ((chapterTwoLocked(state) || state.chapterId === 'luminspire') && sceneId.startsWith('maw:') && !mawPinOpen(state, sceneId)) {
     const row = visibleChoices(state).find((c) => c.effects?.goto === sceneId && isChoiceOn(state, c.enable))
     if (row) return applyEffect(state, row.effects)
-    return persist({ ...state, flash: CH2_BACKTRACK })
+    return persist({ ...state, flash: midChapterOnMaw(state) ? ROAD_NOT_NOW : CH2_BACKTRACK })
+  }
+  if ((chapterTwoLocked(state) || (state.chapterId === 'luminspire' && !!state.flags.ch3Out)) && !sceneId.startsWith('ch2:') && !sceneId.startsWith('ch3:')) {
+    // Mid-chapter at the Maw: walk only the allowed, already-seen pins.
+    if (midChapterOnMaw(state) && mawPinOpen(state, sceneId)) {
+      // fall through to the ordinary Maw walk
+    } else {
+      // A button on this screen that goes there (the two-leg road, a Back) still works.
+      const row = visibleChoices(state).find((c) => c.effects?.goto === sceneId && isChoiceOn(state, c.enable))
+      if (row) return applyEffect(state, row.effects)
+      return persist({ ...state, flash: CH2_BACKTRACK })
+    }
   }
   if (fightLocked(state)) return persist({ ...state, flash: ROAD_NOT_NOW })
   // The Bone Wash node on the Spine map is the road out: same as typing the road.
@@ -1737,12 +1759,20 @@ function travelToRaw(state: GameState, sceneId: string): GameState {
   if (state.hubId === 'redmaw' && state.flags.mawRescued && state.sap <= gate.sap) {
     return persist({ ...state, flash: TOO_DRY_TO_WALK })
   }
+  // v262: a climb never spends the last Sap.
+  const climbTax = midChapterTrek(state) || !!chapterTwoHub(state)
+  if (climbTax && state.sap < gate.sap + 1) {
+    return persist({ ...state, flash: TOO_DRY_TO_WALK })
+  }
+  const longClimb = isLongClimb(state.sceneId, sceneId)
   return applyEffect(state, {
     goto: sceneId,
     mapWalk: true,
+    homeRoad: longClimb || undefined,
     sap: -gate.sap,
     ticks: 1,
     pressure: 1,
+    flag: longClimb ? { huntQuiet: 0 } : undefined,
     flash:
       state.sap <= 2 || state.sap <= gate.sap
         ? 'The walk takes a Drop you do not have to spare.'
@@ -2170,8 +2200,11 @@ function interpretRaw(state: GameState, raw: string): GameState {
   {
     const phrase = roadPhrase(state, text)
     if (phrase) {
-      const road = phrase === 'maw' ? roadToMaw(state) : roadHome(state)
-      if (!road) return withVerb(persist({ ...state, flash: ROAD_NOT_NOW, updatedAt: Date.now() }), 'road')
+      const road = roadFromText(state, text)
+      if (!road) {
+        const skip = phrase === 'maw' && midChapterTrek(state) && !state.sceneId.startsWith('maw:') && state.sceneId !== 'ch2:approach'
+        return withVerb(persist({ ...state, flash: skip ? CH2_BACKTRACK : ROAD_NOT_NOW, updatedAt: Date.now() }), 'road')
+      }
       if (!isChoiceOn(state, road.enable)) return withVerb(persist({ ...state, flash: road.locked, updatedAt: Date.now() }), 'road')
       return withVerb(applyEffect(state, road.effects), 'road')
     }
@@ -2749,7 +2782,7 @@ function visibleChoicesRaw(state: GameState): Choice[] {
     const back = rows.findIndex((c) => c.id === 'back')
     rows.splice(back < 0 ? rows.length : back, 0, ...giver)
   }
-  return [...barrowRows(state), ...bag, ...maskedPickup(state), ...withRest(state, withKaelenPass(state, [...hymnSapLocks(state, mawToll(state, rows)), ...jobWalkRows(state), ...sideQuestWalkRows(state), ...heatReliefRows(state), ...campWalkRows(state, rows)]))]
+  return withOssuaryRoad(state, [...barrowRows(state), ...bag, ...maskedPickup(state), ...withRest(state, withKaelenPass(state, [...hymnSapLocks(state, mawToll(state, rows)), ...jobWalkRows(state), ...sideQuestWalkRows(state), ...heatReliefRows(state), ...campWalkRows(state, rows)]))])
 }
 
 /** Camp-04 before the Overlook map: every map road is also a button, so the blank scrap never gates movement.
@@ -2757,7 +2790,8 @@ function visibleChoicesRaw(state: GameState): Choice[] {
 function campWalkRows(state: GameState, rows: Choice[]): Choice[] {
   if (getScene(state.sceneId, state.door).kind === 'ending') return []
   // v254: Chapter Two never walks back to Chapter One ground (v184). The v233 Red Maw fog must not add those rows.
-  if (chapterTwoLocked(state)) return []
+  // v262: mid-chapter at the Maw, the allowed pins may still appear as walk rows.
+  if (chapterTwoLocked(state) && !(midChapterOnMaw(state) && state.hubId === 'redmaw')) return []
   const map = state.hubId ? HUB_MAPS[state.hubId] : undefined
   if (!map || !fogged(state)) return []
   const here = map.sceneNode[state.sceneId] ?? map.nodes.find((n) => n.sceneId === state.sceneId)?.id
@@ -2768,6 +2802,7 @@ function campWalkRows(state: GameState, rows: Choice[]): Choice[] {
     const other = e.a === here ? e.b : !e.oneWay && e.b === here ? e.a : null
     const to = other ? map.nodes.find((n) => n.id === other) : null
     if (!to || to.sceneId === state.sceneId || getScene(to.sceneId, state.door).hubId !== state.hubId) continue
+    if (midChapterOnMaw(state) && !mawPinOpen(state, to.sceneId)) continue
     // An authored choice already walks there. A second Walk row would only repeat it.
     if (has.has(to.sceneId)) continue
     // v241: the Gatehouse has its own approved buttons ('Walk into the Gatehouse' / 'Back to the Fringe'); no auto Walk row.

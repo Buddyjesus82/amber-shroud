@@ -173,6 +173,10 @@ export type Effect = {
   /** v239: the player kept the current helper. Clears the pending swap. */
   recruitKeep?: boolean
   enterHub?: string
+  /** Leave a hub (Chapter 2 sheet: hubId is empty). */
+  leaveHub?: boolean
+  /** Keep chapterId when entering a hub (mid-chapter return to the Maw or a home camp). */
+  keepChapter?: boolean
   /** The road between a home camp and the Red Maw (after Chapter One). The masked figure never meets you on it. */
   homeRoad?: boolean
   /** v140: a walk on the hub map. The masked figure may glimpse you but never blocks the way. */

@@ -51,8 +51,9 @@ export function chapterTwoAfter(state: GameState, next: GameState, _fx?: Effect)
   next = { ...next, flags: { ...next.flags } }
   let f = next.flags
   if (onGround) {
-    next.chapterId = CH2_CHAPTER
     next.hubId = null
+    // v262: the Approach is Chapter 2 ground, but a mid-chapter return from Chapter 3 must stay in Luminspire.
+    if (state.chapterId !== 'luminspire' && next.chapterId !== 'luminspire') next.chapterId = CH2_CHAPTER
   }
   // v168: each door's first scene holds the checkpoint and refills the hands.
   if ((next.sceneId === CH2_ENTRY || CH2_START_IDS.includes(next.sceneId)) && !f.ch2Started) {

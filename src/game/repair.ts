@@ -164,7 +164,10 @@ export function repairLoadedState(state: GameState): GameState {
     const scene = getScene(sceneId, base.door)
     let next = base
     if (scene.hubId && base.hubId !== scene.hubId) next = { ...next, hubId: scene.hubId }
-    if (scene.chapterId && base.chapterId !== scene.chapterId) next = { ...next, chapterId: scene.chapterId }
+    if (scene.chapterId && base.chapterId !== scene.chapterId) {
+      const keepLumin = base.chapterId === 'luminspire' && !!base.flags.returnAt
+      if (!keepLumin) next = { ...next, chapterId: scene.chapterId }
+    }
     return seedCh2Seen(seedMawSeen(next))
   }
   const scene = getScene(sceneId, base.door)
@@ -179,7 +182,7 @@ export function repairLoadedState(state: GameState): GameState {
   next.sceneId = scene.id
   if (scene.hubId) next.hubId = scene.hubId
   else if (scene.chapterId === 'cache-run') next.hubId = null
-  if (scene.chapterId) next.chapterId = scene.chapterId
+  if (scene.chapterId && !(next.chapterId === 'luminspire' && !!next.flags.returnAt)) next.chapterId = scene.chapterId
   else if (scene.hubId && next.chapterId === 'cache-run' && !next.sceneId.startsWith('ch1:')) next.chapterId = null
   return seedCh2Seen(seedMawSeen(next))
 }

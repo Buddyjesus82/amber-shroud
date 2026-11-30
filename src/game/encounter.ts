@@ -442,10 +442,10 @@ export function areaKey(state: Pick<GameState, 'sceneId' | 'flags'>): string {
   return state.flags?.hunterHere && typeof from === 'string' && from ? from : state.sceneId
 }
 
-export function canEncounter(state: GameState, opts?: { traveled?: boolean; firstWalk?: boolean }): boolean {
+export function canEncounter(state: GameState, opts?: { traveled?: boolean; firstWalk?: boolean; homeRoad?: boolean }): boolean {
   if (state.flags.hunterHere || state.flags.encounterHere || state.flags.downed) return false
   if ((state.health ?? 1) <= 0) return false
-  if (!encounterGround(state)) return false
+  if (!opts?.homeRoad && !encounterGround(state)) return false
   const last = Number(state.flags.encounterAt ?? -99)
   const heat = state.heat[turfFaction(state)]
   const gap = heat >= 7 ? 2 : heat >= 4 ? 3 : 5

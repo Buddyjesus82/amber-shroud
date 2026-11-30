@@ -26,7 +26,7 @@ import {
 import { heatFactions, heatRiseLine } from '../game/heat'
 import { effectPills, listedKit } from '../game/kit'
 import { isMawExit, showMapButton } from '../game/map'
-import { roadChoice } from '../game/returnRoad'
+import { roadChoices } from '../game/returnRoad'
 import { encounterSpeaker, isEncounterResult } from '../game/encounter'
 import { coverBand, playCoverFile, playCoverKey } from '../game/art'
 import { HANDS_MAX, handsLeft, handsPips } from '../game/hands'
@@ -171,7 +171,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
   const showNav = showMapButton(state)
   const hook = hub?.hungerHook
   const hookOn = hook && isChoiceOn(state, hook.show) && isMawExit(state) && !(state.flags.chapter1Done && hub?.id !== 'redmaw')
-  const road = roadChoice(state)
+  const roads = roadChoices(state)
   const closing = !state.flags.chapter1Done && state.pressure >= 10 && !state.chapterId
   const chips = listedKit(state.items, !!state.flags.plateHinted)
   const sapThin = state.sap <= 2
@@ -313,17 +313,19 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
         ),
     })
   }
-  if (!confirming && road && !overlay && !shopOpen && showNav) {
-    const on = isChoiceOn(state, road.enable)
-    optionRows.push({
-      key: road.id,
-      tone: `quiet${on ? '' : ' locked'}`,
-      label: road.label,
-      sub: road.sub,
-      locked: !on,
-      lockedNote: on ? undefined : road.locked,
-      onClick: () => on && act(applyEffect(state, road.effects)),
-    })
+  if (!confirming && roads.length && !overlay && !shopOpen && showNav) {
+    for (const road of roads) {
+      const on = isChoiceOn(state, road.enable)
+      optionRows.push({
+        key: road.id,
+        tone: `quiet${on ? '' : ' locked'}`,
+        label: road.label,
+        sub: road.sub,
+        locked: !on,
+        lockedNote: on ? undefined : road.locked,
+        onClick: () => on && act(applyEffect(state, road.effects)),
+      })
+    }
   }
   if (closeRow) {
     optionRows.push({

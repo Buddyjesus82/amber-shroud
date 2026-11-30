@@ -11,6 +11,17 @@ export { HUB_MAPS }
 /** Chapter 2 keeps hubId empty so the old roads stay shut. The sheet is chosen from the door and the scene. */
 export function chapterTwoHub(state: { door?: GameState['door']; sceneId?: string; chapterId?: string | null }): 'ch2p' | 'ch2o' | 'ch2v' | null {
   const id = state.sceneId ?? ''
+  // Mid-chapter return: Maw, home camps, and a passing trader use those sheets, not the Chapter 2 map.
+  if (
+    id.startsWith('maw:') ||
+    id.startsWith('spine:') ||
+    id.startsWith('camp:') ||
+    id.startsWith('thresh:') ||
+    id.startsWith('roam:') ||
+    id.startsWith('ch3:')
+  ) {
+    return null
+  }
   const inCh2 = state.chapterId === 'into-the-maw' || id.startsWith('ch2:')
   if (!inCh2 || id === 'ch2:gate' || id === 'ch2:stub') return null
   if (id.startsWith('ch2:p-')) return 'ch2p'
@@ -316,7 +327,7 @@ function ch2RoadOpen(state: GameState, from: string, to: string): boolean {
     case 'ch2:p-bays>ch2:p-shaft':
       return !!f.murchScrap
     case 'ch2:p-shaft>ch2:p-bays':
-      return shaftBack
+      return shaftBack || drill
     case 'ch2:p-drillrun>ch2:p-abyss':
     case 'ch2:o-hounds>ch2:o-abyss':
       return drill
@@ -342,6 +353,25 @@ function ch2RoadOpen(state: GameState, from: string, to: string): boolean {
       return !f.spireKey && !!f.cupPassed && (!!f.vexFreed || !!f.crateKey)
     case 'ch2:v-stair>ch2:v-outpost':
       return !(!!f.gregSold && !f.stairGregDone) && !f.coverBlown
+    // v262: climb back toward a climb-out stop. Downward hops stay as authored; these are the way up.
+    case 'ch2:p-haul>ch2:p-jaws':
+    case 'ch2:p-bays>ch2:p-haul':
+    case 'ch2:p-bilge>ch2:p-sift':
+    case 'ch2:p-supply>ch2:p-bilge':
+    case 'ch2:p-shaft>ch2:p-supply':
+    case 'ch2:o-stakes>ch2:o-wash':
+    case 'ch2:o-root>ch2:o-stakes':
+      return true
+    case 'ch2:p-abyss>ch2:p-drillrun':
+    case 'ch2:p-drillrun>ch2:p-shaft':
+    case 'ch2:o-abyss>ch2:o-hounds':
+    case 'ch2:o-hounds>ch2:o-root':
+      return drill
+    case 'ch2:v-outpost>ch2:v-scar':
+      return !!f.gregStanding || !!f.ch2SybellaNamed
+    case 'ch2:v-blown>ch2:v-stair':
+    case 'ch2:v-ribs>ch2:v-stair':
+      return !!f.coverBlown || drill
     default:
       return false
   }
@@ -470,6 +500,22 @@ export function drawnMap(state: GameState): HubMapDef | null {
   const seen = seenOf(state, map.hubId)
   const here = currentNode(state)?.id
   if (here) seen.add(here)
+  // v262: arriving at the drills from the Cache has no sheet path behind you; the climb still needs its anchor.
+  if (map.hubId === 'ch2o' && state.flags.drillPast && (state.sceneId === 'ch2:o-hounds' || state.sceneId === 'ch2:o-abyss')) {
+    seen.add('hounds')
+    seen.add('root')
+    if (state.sceneId === 'ch2:o-abyss') seen.add('foot')
+  }
+  if (map.hubId === 'ch2p' && state.flags.drillPast && (state.sceneId === 'ch2:p-drillrun' || state.sceneId === 'ch2:p-abyss')) {
+    seen.add('drill')
+    seen.add('shaft')
+    if (state.sceneId === 'ch2:p-abyss') seen.add('foot')
+  }
+  if (map.hubId === 'ch2v' && (state.sceneId === 'ch2:v-blown' || state.sceneId === 'ch2:v-ribs') && (state.flags.coverBlown || state.flags.drillPast)) {
+    seen.add('lower')
+    seen.add('blown')
+    if (state.sceneId === 'ch2:v-ribs') seen.add('ribs')
+  }
   const prefix =
     map.hubId === 'camp04' ? 'camp:' :
     map.hubId === 'spine' ? 'spine:' :

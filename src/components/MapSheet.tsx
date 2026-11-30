@@ -3,7 +3,7 @@ import { HUBS } from '../game/content/catalog'
 import { CH2_BACKTRACK, chapterTwoLocked, travelTo } from '../game/engine'
 import { pushReportAction } from '../game/reportLog'
 import { adjacency, ch2MapLocked, ch3MapLocked, currentNode, fogged, drawnMap, edgeSap as rawEdgeSap, nodeById } from '../game/map'
-import { ROAD_SAP } from '../game/returnRoad'
+import { midChapterAwayMap, ROAD_SAP } from '../game/returnRoad'
 import { estimateLabel, layoutLabels, type Box } from '../game/mapLabels'
 import type { GameState, HubMapDef, HubMapNode } from '../game/types'
 
@@ -51,13 +51,13 @@ export function MapSheet({ state, onChange, onClose }: Props) {
         <header className="sheet-head">
           <div>
             <p className="kicker map-kicker">scavenged scrap</p>
-            <h2>{map && (!chapterTwoLocked(state) || map.hubId.startsWith('ch2')) ? titleFor(state, map) : 'Unmapped'}</h2>
+            <h2>{map && (!chapterTwoLocked(state) || map.hubId.startsWith('ch2') || midChapterAwayMap(state)) ? titleFor(state, map) : 'Unmapped'}</h2>
           </div>
           <button type="button" className="text-link scrap-stow" onClick={onClose}>
             Stow
           </button>
         </header>
-        {chapterTwoLocked(state) && !map?.hubId.startsWith('ch2') ? (
+        {chapterTwoLocked(state) && !map?.hubId.startsWith('ch2') && !midChapterAwayMap(state) ? (
           <p className="map-coming">{CH2_BACKTRACK}</p>
         ) : state.chapterId === 'cache-run' ? (
           <p className="map-coming">{ROAD_MAP_LINE}</p>
