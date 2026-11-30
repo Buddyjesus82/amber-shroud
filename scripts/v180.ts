@@ -50,7 +50,7 @@ for (const st of [0, 1, 2, 3]) {
   const gb = bodyOf(at('ch2:gully', {}, { drillStage: st }))
   ok(DRILL_LINES.slice(1).filter((l) => gb.includes(l)).length === (st ? 1 : 0) && (!st || gb.includes(DRILL_LINES[st])), `gully stage ${st} line`)
 }
-const walk = applyEffect(at('ch2:approach', {}, { ch2Steps: 5, drillStage: 0 }), { goto: 'ch2:gully' })
+const walk = applyEffect(at('ch2:approach', {}, { ch2Steps: 5, drillStage: 0, noMasked: true }), { goto: 'ch2:gully' })
 ok(walk.flags.drillStage === 1 && count(`${bodyOf(walk)}\n${walk.flash ?? ''}`, DRILL_LINES[1]) === 1, 'stage line prints once on arrival')
 // 7 lift verbs
 const ribsSrc = JSON.stringify(sceneOf(at('ch2:ribs', {}, { murchProtected: true })))

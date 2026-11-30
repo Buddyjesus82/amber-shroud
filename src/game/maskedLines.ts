@@ -2,6 +2,8 @@
 /** Where he walks. 'later-maps': Chapter One finished, the Maw on. 'whole-run': every hub and road scene too (not built into the ship; one word to flip). */
 export const MASKED_WALKS: 'later-maps' | 'whole-run' = 'whole-run'
 export const MASKED_ODDS = 2 // a sighting is 1 in this many arrivals
+/** v264: per-chapter odds (Chapters 1-4). Tuned by sim so a run sees him about 8 to 11 times, spread across the chapters. */
+export const MASKED_CHAPTER_ODDS: readonly number[] = [2, 5, 10, 10]
 export const MASKED_GAP = 2 // scene steps between sightings: never two scenes in a row
 export const MASKED_INTERRUPT_ODDS = 4 // when a hunt or ambush fires, 1 in this many he steps in
 export const MASKED_ROUNDS = 3 // a fight with him ends by this round, whatever you do
