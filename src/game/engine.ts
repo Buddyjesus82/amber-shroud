@@ -28,7 +28,7 @@ import { helpText } from './help'
 import { helpRoute, HELP_HINT, HELP_TOPICS, topicText } from './helpTopics'
 import { isBayScene } from './content/bayHands'
 import { classifyLook, directedLookFlash, pressureLookFlash, roomLookEffect } from './look'
-import { ch2MapLocked, ch3MapLocked, fogged, markCampSeen, matchCompass, travelGate } from './map'
+import { ch2MapLocked, ch3MapLocked, fogged, hubMapOf, markCampSeen, matchCompass, travelGate } from './map'
 import { isChapterReleased } from './chapters'
 import { chapterThreeAfter } from './ch3'
 import { kaelenAsk } from './kaelenAsks'
@@ -2199,14 +2199,21 @@ function interpretRaw(state: GameState, raw: string): GameState {
       return withVerb(persist({ ...state, flash: row.locked ?? REST_DONE_LOCK, updatedAt: Date.now() }), 'rest')
     }
   }
-  // Typed "go to X" walks to a named place on this hub's map; never the aimless run.
+  // Typed "go to X" walks to a named place on this sheet (hubMapOf, so Chapter 2 still works when hubId is empty); never the aimless run.
   const goTo = /^(?:go|walk|head|travel|move|run|return)\s+(?:back\s+)?(?:to|toward|towards|into)\s+(?:the\s+)?(.+)$/.exec(said)
-  if (goTo && state.hubId && !state.flags.encounterHere && !isPressureOverlay(state) && !(atTheWire(state) && wantsFenceHoleBack(text)) && !visibleChoices(state).some((c) => c.label.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim() === said.replace(/[^a-z0-9 ]/g, '').trim())) {
+  const sheet = hubMapOf(state)
+  if (goTo && sheet && !state.flags.encounterHere && !isPressureOverlay(state) && !(atTheWire(state) && wantsFenceHoleBack(text)) && !visibleChoices(state).some((c) => c.label.toLowerCase().replace(/[^a-z0-9 ]/g, '').trim() === said.replace(/[^a-z0-9 ]/g, '').trim())) {
     const want = goTo[1].replace(/[^a-z0-9' ]/g, '').trim()
-    const nodes = HUB_MAPS[state.hubId]?.nodes ?? []
-    const node =
-      nodes.find((n) => [n.name, n.short, n.id].some((k) => k && k.toLowerCase() === want)) ??
-      nodes.find((n) => [n.name, n.short].some((k) => k && k.length >= 3 && (want.includes(k.toLowerCase()) || k.toLowerCase().includes(want)) && want.length >= 3))
+    const nodes = sheet.nodes
+    const exact = nodes.find((n) => [n.name, n.short, n.id].some((k) => k && k.toLowerCase() === want))
+    const fuzzy = nodes
+      .flatMap((n) =>
+        [n.name, n.short]
+          .filter((k): k is string => !!k && k.length >= 3 && want.length >= 3 && (want.includes(k.toLowerCase()) || k.toLowerCase().includes(want)))
+          .map((k) => ({ n, len: k.length })),
+      )
+      .sort((a, b) => b.len - a.len)
+    const node = exact ?? fuzzy[0]?.n
     if (node) {
       if (node.sceneId === state.sceneId) return persist({ ...state, flash: `You are already at ${node.name}.`, updatedAt: Date.now() })
       return travelTo(state, node.sceneId)

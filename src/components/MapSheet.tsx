@@ -158,6 +158,12 @@ function HubMapView({
     return () => ro?.disconnect()
   }, [map, here?.id, adjIds.size])
 
+  // A tall Chapter 2 sheet can open with "you are here" and its only road below the fold.
+  useLayoutEffect(() => {
+    const hereBtn = frameEl.current?.querySelector('.map-node.here')
+    hereBtn?.scrollIntoView({ block: 'center', inline: 'nearest' })
+  }, [here?.id, map.hubId, measured?.W])
+
   const layout = useMemo(() => {
     const W = measured?.W ?? GUESS_W
     const H = (W * map.height) / map.width
