@@ -128,9 +128,13 @@ export function migrateNimFlags(state: GameState): GameState {
   return { ...state, flags }
 }
 
-/** A reload never re-shows his road block: the sighting was that scene's, and the roll is not re-made. */
+/**
+ * A reload never re-shows his road block: the sighting was that scene's, and the roll is not re-made.
+ * v266: a set-piece block (Ch2 mirror, Ch4 "Not yet", the Spire) is not a roll and never comes again, so it stays.
+ */
 function clearMaskedBlock(state: GameState): GameState {
   if (!state.flags.maskedHere) return state
+  if (state.flags.maskedBeat) return state
   const flags = { ...state.flags }
   delete flags.maskedHere
   return { ...state, flags }

@@ -42,17 +42,19 @@ ok((src.match(/'[^']{20,}'|"[^"]{20,}"/g) ?? []).length === 14, 'still exactly h
 ok(LINES.length === 14 && new Set(LINES).size === 14, 'his 14 lines, each once')
 const sw = readFileSync('public/sw.js', 'utf8')
 ok(sw.includes('covers/masked-figure.jpg') && sw.includes('covers/masked-far.jpg'), 'his two covers precached')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v265'") && sw.includes("'amber-shroud-v265'"), 'build v264')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v266'") && sw.includes("'amber-shroud-v266'"), 'build v264')
 
 // ── Fixtures ──
+// v266: these test his random walk, so the four guaranteed set-piece beats are already spent (scripts/v266.ts tests those).
+const SPENT = { maskedSet1: true, maskedSet2: true, maskedSet3: true, maskedSet4: true }
 const ch2 = (door: DoorId, sceneId: string, extra: Record<string, unknown> = {}): GameState => {
   const g = chapterTwoFromCode(door)
-  return { ...g, sceneId, hubId: null, chapterId: 'into-the-maw', sap: 6, health: 6, items: { ...g.items, scrap: 2 }, flash: undefined, flags: { ...g.flags, ch2Started: true, noMasked: undefined, ...extra } } as GameState
+  return { ...g, sceneId, hubId: null, chapterId: 'into-the-maw', sap: 6, health: 6, items: { ...g.items, scrap: 2 }, flash: undefined, flags: { ...g.flags, ch2Started: true, noMasked: undefined, ...SPENT, ...extra } } as GameState
 }
 const ch3 = (door: DoorId, sceneId: string, extra: Record<string, unknown> = {}): GameState => {
   const g = newGame(door)
   return { ...g, sceneId, hubId: 'barrow', chapterId: 'luminspire', sap: 6, health: 6, items: { ...g.items, scrap: 2 }, flash: undefined, heat: { cartel: 2, seekers: 2, strays: 1 },
-    flags: { ...g.flags, chapter1Done: true, chapter2Done: true, ch2Started: true, ch3Started: true, ch3Stripped: true, ch3Out: true, ch3VaultDone: true, crosshavenGateOpen: true, barrowMap: true, causewayCrossed: true, martaMet: true, chapter1EndSeen: true, rimRoadSeen: true, ...extra } } as GameState
+    flags: { ...g.flags, chapter1Done: true, chapter2Done: true, ch2Started: true, ch3Started: true, ch3Stripped: true, ch3Out: true, ch3VaultDone: true, crosshavenGateOpen: true, barrowMap: true, causewayCrossed: true, martaMet: true, chapter1EndSeen: true, rimRoadSeen: true, ...SPENT, ...extra } } as GameState
 }
 const ch4 = (door: DoorId, sceneId: string, extra: Record<string, unknown> = {}): GameState => {
   const s = ch3(door, sceneId, { chapter3Done: true, chokeAmbushDone: true, ch4TollFar: true, tollOpen: true, ...extra })

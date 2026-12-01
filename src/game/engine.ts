@@ -5,7 +5,7 @@ export { confirmPending, recruitPendingOf } from './companions'
 import { STAIRS, STAIRS_CLEARED, STAIRS_TO } from './content/crucible'
 import { hash as hashRoll } from './fightTricks'
 import { BARROW_CARTEL_1, BARROW_EMPTY, barrowCache, barrowLooted, barrowRows, barrowScene, heatReliefRows, passageCheck } from './heatRelief'
-import { isMaskedBlock, MASKED_BLOCK_LINE, maskedBody, maskedChoices, maskedPass, maskedPickup } from './masked'
+import { isMaskedBlock, MASKED_BLOCK_LINE, maskedBody, maskedChoices, maskedMarkRow, maskedPass, maskedPickup } from './masked'
 import { boneWashTrade, isStrayHunt, STRAY_ARRIVAL_LINE, STRAY_CUT_LINE, STRAY_HOUND_HEAT, STRAY_HOUND_LINE, STRAY_KILL_LINE, strayHuntBody, strayHuntChoices, strayHunterArrives } from './strayHunter'
 import { HUB_MAPS } from './content/maps'
 import { DOORS, HUBS, ITEMS, getScene, hasScene, resolveBody } from './content'
@@ -2798,7 +2798,7 @@ function visibleChoicesRaw(state: GameState): Choice[] {
   if (state.flags.encounterHere) {
     return encounterChoices(state)
   }
-  if (isMaskedBlock(state)) return maskedChoices({ ambush: { kind: 'masked', line: MASKED_BLOCK_LINE }, still: true, ticks: 1 })
+  if (isMaskedBlock(state)) return maskedChoices({ ambush: { kind: 'masked', line: MASKED_BLOCK_LINE }, still: true, ticks: 1 }, state)
   if (isStrayHunt(state)) {
     const kind: EncounterKind = state.flags.strayHunterHound ? 'strayhound' : 'strayhunter'
     return strayHuntChoices(state, { ambush: { kind, line: state.flags.strayHunterHound ? STRAY_HOUND_LINE : STRAY_ARRIVAL_LINE }, still: true, ticks: 1 })
@@ -2819,7 +2819,7 @@ function visibleChoicesRaw(state: GameState): Choice[] {
     const back = rows.findIndex((c) => c.id === 'back')
     rows.splice(back < 0 ? rows.length : back, 0, ...giver)
   }
-  return withOssuaryRoad(state, [...barrowRows(state), ...bag, ...maskedPickup(state), ...withRest(state, withKaelenPass(state, [...hymnSapLocks(state, mawToll(state, rows)), ...jobWalkRows(state), ...sideQuestWalkRows(state), ...heatReliefRows(state), ...campWalkRows(state, rows)]))])
+  return withOssuaryRoad(state, [...barrowRows(state), ...bag, ...maskedPickup(state), ...maskedMarkRow(state), ...withRest(state, withKaelenPass(state, [...hymnSapLocks(state, mawToll(state, rows)), ...jobWalkRows(state), ...sideQuestWalkRows(state), ...heatReliefRows(state), ...campWalkRows(state, rows)]))])
 }
 
 /** Camp-04 before the Overlook map: every map road is also a button, so the blank scrap never gates movement.

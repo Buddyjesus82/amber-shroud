@@ -263,6 +263,8 @@ export function encounterSpec(state: GameState): Spec {
   if (named && state.flags.spireKey && state.chapterId === 'into-the-maw' && KEY_HUNTERS.includes(named.kind)) return { ...named, strike: named.strike + 1 }
   // v203: Foreman's Overtime. Rig Guards fought alongside or after him hit harder.
   if (named && named.kind === 'rigguard' && state.flags.foremanFought) return { ...named, strike: named.strike + 1 }
+  // v266: Chapter 2, "He fights like you". His card copies your Strike and Shell; he is still unkillable, so it still breaks off.
+  if (named && named.kind === 'masked' && state.flags.maskedMirror) return { ...named, strike: equippedStrike(state), shell: equippedShell(state) }
   if (named) return named
   return SPECS[seed(state) % SPECS.length]
 }

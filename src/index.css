@@ -2576,3 +2576,25 @@ h2 {
 .charcoal-scrap .map-dot {
   border-radius: 46% 54% 50% 48%;
 }
+
+/* v266: the Spire reveal. The masked portrait sits over the reveal (same painting, same framing) and fades off it. */
+.play-screen .scene-art .scene-img.mask-lift {
+  position: absolute;
+  pointer-events: none;
+  animation: mask-lift 3.2s ease-in 0.6s forwards;
+}
+@supports not (width: 1cqi) {
+  .play-screen .scene-art .scene-img.mask-lift {
+    inset: 0;
+  }
+}
+@keyframes mask-lift {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .play-screen .scene-art .scene-img.mask-lift {
+    animation-duration: 0.01s;
+    animation-delay: 0s;
+  }
+}
