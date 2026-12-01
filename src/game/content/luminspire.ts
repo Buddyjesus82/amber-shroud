@@ -392,7 +392,7 @@ export const chapterThreeScenes: Scene[] = [
 
 /**
  * v268: the End of Chapter Three summary, read from the run's flags, in the Chapter Two card's format (Label: value,
- * one per paragraph). New labels and values are FLAGGED in ch3EndLines.ts; 'kept', 'never found', 'surrendered to Greg',
+ * one per paragraph). Labels and values are in ch3EndLines.ts (approved); 'kept', 'never found', 'surrendered to Greg',
  * 'met', 'not met', 'slipped past', "Wren's Deal" and the Kaelen / trader row are existing wording.
  */
 export function chapterThreeSummary(f: Record<string, unknown>, items: Record<string, number | undefined>): string {

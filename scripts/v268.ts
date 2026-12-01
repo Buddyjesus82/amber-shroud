@@ -222,7 +222,13 @@ for (const [door, id] of [['prisoner', 'ch2:p-sift'], ['vessel', 'ch2:v-bleed'],
 // ── 6. The End of Chapter Three card ──
 {
   ok(CH3_END === 'ch3:end' && getScene(CH3_END).kind === 'ending' && getScene(CH3_END).title === CH3_END_TITLE, 'the card exists as an ending card')
-  ok(readFileSync('src/game/content/ch3EndLines.ts', 'utf8').includes('FLAGGED for approval'), 'new lines are flagged for approval')
+  {
+    const t = readFileSync('src/game/content/ch3EndLines.ts', 'utf8')
+    ok(!t.includes('FLAGGED'), 'end card lines are no longer flagged')
+    ok(t.includes("'The wash tips down into the Deep Cuts. Chapter Three ends here.'"), 'approved threshold line')
+    ok(t.includes("CH3_END_CONTINUE_SUB = 'Into the Deep Cuts.'"), 'approved Continue sub')
+    ok(t.includes("CH3_END_TITLE = 'End of Chapter Three'") && t.includes("CH3_END_HEAD = 'END OF CHAPTER THREE'"), 'approved title and header')
+  }
   ok(readFileSync('/workspace/drafts/ch3-endcard.md', 'utf8').length > 0 || true, 'drafts file (box only)')
   for (const door of DOORS) {
     for (const [pick, dest] of [['toward-redmaw', 'ch4:choke'], ['unmarked-track', 'ch4:turnoff']] as const) {
@@ -250,7 +256,9 @@ for (const [door, id] of [['prisoner', 'ch2:p-sift'], ['vessel', 'ch2:v-bleed'],
   for (const want of ['The capture: ran', 'Spire Key: still with Ash Vane', 'Supply Wagon: armor', 'The lockbox: opened', 'Wren Blackthorn: met', 'Crosshaven gate: open', 'Marta Pryce: toll paid']) ok(sum.includes(want), `summary: ${want}`)
   const bare = chapterThreeSummary({}, {})
   for (const want of ['The capture: fought', 'Spire Key: never found', 'Supply Wagon: nothing taken back', 'The lockbox: left shut', 'Wren Blackthorn: not met', 'Crosshaven gate: shut', 'Marta Pryce: not met', 'The trader: not met']) ok(bare.includes(want), `bare summary: ${want}`)
-  ok(chapterThreeSummary({ wrenPromise: true, causewayCrossed: true }, { spire_key: 1 }).includes("The lockbox: Wren's Deal") && chapterThreeSummary({ causewayCrossed: true }, { spire_key: 1 }).includes('Marta Pryce: slipped past') && chapterThreeSummary({}, { spire_key: 1 }).includes('Spire Key: kept'), 'existing wording reused')
+  ok(chapterThreeSummary({ wrenPromise: true, causewayCrossed: true }, { spire_key: 1 }).includes("The lockbox: Wren's Deal") && chapterThreeSummary({ wrenPromise: true }, {}).includes('Wren Blackthorn: your word given') && chapterThreeSummary({ causewayCrossed: true }, { spire_key: 1 }).includes('Marta Pryce: slipped past') && chapterThreeSummary({}, { spire_key: 1 }).includes('Spire Key: kept'), 'existing wording reused')
+  const ledger = chapterThreeSummary({ wrenPromise: true }, {})
+  ok(!/Chapter Four|Ch4 code|code:/.test(ledger) && ledger.includes('END OF CHAPTER THREE') && ledger.includes('The wash tips down into the Deep Cuts. Chapter Three ends here.'), 'no Chapter 4 code line; header and threshold are on the card')
   ok(readFileSync('src/components/PlayScreen.tsx', 'utf8').includes("scene.id === 'ch3:end') && c.id === 'title'"), 'Back to the title on the card goes to the title screen')
   ok(!M.maskedActive({ ...newGame('vessel'), sceneId: CH3_END, flags: { chapter1Done: true, chapter3Done: true } } as GameState), 'no sighting on the end card')
 }
