@@ -110,11 +110,30 @@ function abyssChoices(collapseLabel: string, fightLabel = 'Fight Valerius'): Cho
   ]
 }
 
-function drillChoices(next: string, kind: 'drilllead' | 'dragoon', fightLabel: string, tag: string): Choice[] {
+/** v268: after a Down on the Vessel's Drill Line, Run no longer spends a second Hand. */
+export const DRILL_RUN_HURT_FLASH = 'You run flat out. You have nothing left to spend but the road.'
+
+function drillChoices(next: string, kind: 'drilllead' | 'dragoon', fightLabel: string, tag: string, hurtSoft = false): Choice[] {
+  const fight: Choice = {
+    id: 'fight',
+    label: fightLabel,
+    tone: 'danger',
+    show: { flagUnset: 'drillPast' },
+    ...(hurtSoft ? { enable: { healthMin: 3 } as const, locked: 'Too hurt to fight.' } : {}),
+    effects: { flag: { ch2Fight: tag, drillPast: true }, ambush: { kind, line: kind === 'dragoon' ? 'Gold-trimmed riders come down the stair on resin-shod mounts. Seeker dragoons.' : 'The drill team lead steps out ahead of the rig, a hand-drill on a strap, goggles down.' } },
+  }
+  const run: Choice[] = hurtSoft
+    ? [
+        { id: 'run', label: 'Run', sub: 'Costs a hand.', show: { all: [{ flagUnset: 'drillPast' }, { healthMin: 3 }] }, effects: { flag: { drillPast: true, ch2RunHand: true }, goto: next, flash: 'You run flat out. It costs you a hand.' } },
+        { id: 'run', label: 'Run', show: { all: [{ flagUnset: 'drillPast' }, { not: { healthMin: 3 } }] }, effects: { flag: { drillPast: true }, goto: next, flash: DRILL_RUN_HURT_FLASH } },
+      ]
+    : [
+        { id: 'run', label: 'Run', sub: 'Costs a hand.', show: { flagUnset: 'drillPast' }, effects: { flag: { drillPast: true, ch2RunHand: true }, goto: next, flash: 'You run flat out. It costs you a hand.' } },
+      ]
   return [
     { id: 'on', label: 'Go on', tone: 'hunger', show: { flag: 'drillPast' }, effects: { goto: next } },
-    { id: 'fight', label: fightLabel, tone: 'danger', show: { flagUnset: 'drillPast' }, effects: { flag: { ch2Fight: tag, drillPast: true }, ambush: { kind, line: kind === 'dragoon' ? 'Gold-trimmed riders come down the stair on resin-shod mounts. Seeker dragoons.' : 'The drill team lead steps out ahead of the rig, a hand-drill on a strap, goggles down.' } } },
-    { id: 'run', label: 'Run', sub: 'Costs a hand.', show: { flagUnset: 'drillPast' }, effects: { flag: { drillPast: true, ch2RunHand: true }, goto: next, flash: 'You run flat out. It costs you a hand.' } },
+    fight,
+    ...run,
   ]
 }
 
@@ -507,7 +526,7 @@ The Hollow stares at the cup on your belt. 'They hung one of those on me once. I
     title: 'Cover Blown',
     body: `The lamps that bowed to you turn. 'False cup!' Sybella's drill team comes down the stair after you.\n\n${DRILL_BREACH}`,
     variants: [{ if: { flagUnset: 'coverBlown' }, body: `Sybella's drill team comes down the stair after you.\n\n${DRILL_BREACH}` }],
-    choices: [...drillChoices('ch2:v-ribs', 'dragoon', 'Fight the dragoons', 'dragoons'), crucibleEntry],
+    choices: [...drillChoices('ch2:v-ribs', 'dragoon', 'Fight the dragoons', 'dragoons', true), crucibleEntry],
   },
   {
     id: 'ch2:v-ribs',

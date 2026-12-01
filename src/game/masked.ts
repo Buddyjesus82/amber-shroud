@@ -15,7 +15,7 @@ import {
   MASKED_BLOCK_LINE, MASKED_BOOTS_LINE, MASKED_CHASE_LINE, MASKED_DROP_LINE, MASKED_FLAKE_LINE, MASKED_GAP, MASKED_GLIMPSE_LINE, MASKED_GLIMPSE_LINES_EXTRA,
   MASKED_CHAPTER_ODDS, MASKED_INTERRUPT_LINE, MASKED_INTERRUPT_ODDS, MASKED_ODDS, MASKED_STRIKE_LINE, MASKED_WALKS, MASKED_TAKE_DROP_LINE, MASKED_TOLL_LINE, MASKED_WAIT_LINE, MASKED_WALKS_OFF_LINE,
 } from './maskedLines'
-import { FACE_LINE, HAND_LINE, LIFT_LINE, MARK_LINES, MARK_ROW, NOT_YET, SET1_SCENES, SET2_SCENES, SET3_SCENE, SET4_SCENES, SPIRE_SAID } from './maskedBeatLines'
+import { FACE_LINE, HAND_LINE, LIFT_LINE, MARK_LINES, MARK_ROW, NOT_YET, SET1_SCENES, SET2_BYPASS_SCENES, SET2_SCENES, SET3_SCENE, SET4_SCENES, SPIRE_SAID } from './maskedBeatLines'
 export * from './maskedBeatLines'
 
 const ALL_LINES = [
@@ -404,7 +404,9 @@ function setPiece(state: GameState, next: GameState, fx: { homeRoad?: unknown })
     return stamp(next, 'beat')
   }
   if (state.flags.encounterHere) return null
-  if (!f.maskedSet2 && id === SET2_SCENES[door]) {
+  // v268: the Thalia drain/clearance road (Mill Line) uses the same once-a-run mirror, in Chapter 2 only.
+  const onSet2 = id === SET2_SCENES[door] || (SET2_BYPASS_SCENES.includes(id) && maskedChapter(next) === 2)
+  if (!f.maskedSet2 && onSet2) {
     next.flags = { ...f, maskedSet2: true, maskedHere: true, maskedBeat: 'mirror' }
     return stamp(next, 'beat')
   }

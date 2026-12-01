@@ -8,9 +8,9 @@ export const ROADS: Record<DoorId, { name: string; bare: string; from: string; m
   prisoner: {
     name: 'the Gullet',
     bare: 'Gullet',
-    from: 'west',
+    from: 'south',
     maw: 'Red Maw lies east of Camp-04.',
-    rim: 'The Gullet runs out of the west and ends here, at the Rim.',
+    rim: 'The Gullet runs up out of the south and ends here, at the Rim.',
   },
   outcast: {
     name: 'the Bone Wash',

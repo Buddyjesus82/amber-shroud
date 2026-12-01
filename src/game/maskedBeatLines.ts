@@ -11,6 +11,8 @@
 export const SET1_SCENES: Record<'prisoner' | 'outcast' | 'vessel', string> = { prisoner: 'ch1:p-pipe', outcast: 'ch1:o-noon', vessel: 'ch1:v-hymn' }
 /** The Chapter 2 block, "He fights like you": his fight copies your Strike and Shell. */
 export const SET2_SCENES: Record<'prisoner' | 'outcast' | 'vessel', string> = { prisoner: 'ch2:p-bilge', outcast: 'ch2:o-stilts', vessel: 'ch2:v-garden' }
+/** v268: the Thalia drain road (Mill Line) also carries the Chapter 2 mirror, once a run. */
+export const SET2_BYPASS_SCENES: readonly string[] = ['maw:mill']
 /** The Chapter 3 mark: the Barrow Causeway. */
 export const SET3_SCENE = 'ch3:causeway'
 /** The Chapter 4 block, "Not yet": whichever of these comes first. */

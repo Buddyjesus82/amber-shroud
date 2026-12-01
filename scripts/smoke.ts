@@ -5364,7 +5364,7 @@ for (const [door, sceneId, hubId] of [['prisoner', 'camp:tower', 'camp04'], ['ou
 {
   const R = await import('../src/game/roads.ts')
   const { isHungerCommand } = await import('../src/game/hunger.ts')
-  assert(R.ROADS.prisoner.name === 'the Gullet' && R.ROADS.prisoner.from === 'west', 'Prisoner: the Gullet from the west')
+  assert(R.ROADS.prisoner.name === 'the Gullet' && R.ROADS.prisoner.from === 'south', 'Prisoner: the Gullet from the south')
   assert(R.ROADS.outcast.name === 'the Bone Wash' && R.ROADS.outcast.from === 'north', 'Outcast: the Bone Wash from the north')
   assert(R.ROADS.vessel.name === "the Pilgrim's Scar" && R.ROADS.vessel.from === 'southeast', "Vessel: the Pilgrim's Scar from the southeast")
   assert(/east/.test(HUBS.camp04.mawNote) && /Gullet/.test(HUBS.camp04.mawNote), 'Camp-04: Red Maw east, down the Gullet')

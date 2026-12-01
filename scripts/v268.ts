@@ -12,6 +12,8 @@
  *   8. The Tunnels descent goes into that door's Chapter 2 Maw route. Approach / Gully / ditch / Tunnels / Bargain have a Map.
  *   9. Paying Thalia's Bargain counts as meeting her on the Chapter Two card. Bait the Hollows shows a cost tag.
  *  10. Rim "Walk back down" is open at Sap 5 with no Drop in the bag.
+ *  11. The Thalia drain road fires the existing Ch2 mirror at the Mill Line, once a run; it survives a reload.
+ *  12. After a Down on the Vessel Drill Line, Fight the dragoons is locked while HURT; Run does not spend a second Hand.
  *   npx tsx scripts/v268.ts
  */
 import { readFileSync } from 'node:fs'
@@ -20,9 +22,10 @@ import { getScene } from '../src/game/content/index.ts'
 import { currentNode, hubMapOf, showMapButton } from '../src/game/map.ts'
 import { effectPills } from '../src/game/kit.ts'
 import { HUNGER_BLOCKED } from '../src/game/hunger.ts'
-import { CH2_STARTS, chapterTwoSummary } from '../src/game/content/intoTheMaw.ts'
+import { CH2_STARTS, DRILL_RUN_HURT_FLASH, chapterTwoSummary } from '../src/game/content/intoTheMaw.ts'
 import { shownText } from '../src/game/roads.ts'
 import { ROAD_RIM_DOWN_LOCK, ROAD_RIM_DOWN_NEED, roadDown } from '../src/game/returnRoad.ts'
+import { repairLoadedState } from '../src/game/repair.ts'
 import { chapterThreeSummary } from '../src/game/content/luminspire.ts'
 import { CH3_END, CH3_END_CONTINUE_SUB, CH3_END_HEAD, CH3_END_THRESHOLD, CH3_END_TITLE } from '../src/game/content/ch3EndLines.ts'
 import * as M from '../src/game/masked.ts'
@@ -426,6 +429,65 @@ for (const [door, id] of [['prisoner', 'ch2:p-sift'], ['vessel', 'ch2:v-bleed'],
   const short = { ...s, sap: ROAD_RIM_DOWN_NEED - 1 } as GameState
   ok(!isChoiceOn(short, (roadDown(short) ?? down)!.enable), 'Walk back down stays locked at Sap 4')
 }
+// ── 11. Thalia drain road: the Ch2 mirror fires at the Mill Line, once a run, and survives a reload ──
+{
+  const toMill = (door: DoorId, extra: Record<string, unknown> = {}) => {
+    const g = afterChapterOne(door, 6)
+    const rich = { ...g, health: 6, items: { ...g.items, scrap: 6 }, flags: { ...g.flags, ...extra } } as GameState
+    return press(press(press(press(rich, 'tunnels'), 'drain'), 'pay'), 'mill')
+  }
+  for (const door of DOORS) {
+    const n = toMill(door)
+    ok(n.sceneId === 'maw:mill' && n.flags.maskedSet2 && n.flags.maskedHere && n.flags.maskedBeat === 'mirror', `${door}: Mill Line opens the Ch2 mirror (${n.sceneId}, beat ${n.flags.maskedBeat})`)
+    ok(visibleChoices(n).some((c) => c.id === 'masked-wait'), `${door}: the Mill mirror has Wait`)
+    const strike = visibleChoices(n).find((c) => c.id === 'masked-strike')
+    ok(!!strike, `${door}: Strike is on the Mill mirror`)
+    let f = applyEffect(n, strike!.effects)
+    ok(!!f.flags.maskedMirror, `${door}: Mill Strike opens the mirror fight`)
+    f = applyEffect(f, row(f, 'enc-fight')!.effects)
+    const out = applyEffect(f, row(f, 'enc-continue')!.effects)
+    ok(out.health === n.health - 1 && !out.flags.downed, `${door}: Mill mirror Strike break-off costs 1 Health (${n.health} → ${out.health})`)
+    const re = repairLoadedState(n)
+    ok(!!re.flags.maskedSet2 && !!re.flags.maskedHere && re.flags.maskedBeat === 'mirror' && visibleChoices(re).some((c) => c.id === 'masked-wait'), `${door}: reload keeps the Mill mirror`)
+    // Already seen on the main route: the drain road does not fire a second block.
+    const again = toMill(door, { maskedSet2: true })
+    ok(again.sceneId === 'maw:mill' && again.flags.maskedBeat !== 'mirror' && !again.flags.maskedHere, `${door}: already-seen mirror does not fire again at Mill`)
+  }
+  // Chapter 1 at the Mill Line is not the Chapter 2 set-piece.
+  {
+    const g = newGame('prisoner')
+    const s = { ...g, sceneId: 'maw:bargain', sap: 6, health: 6, items: { ...g.items, scrap: 6 }, flags: { ...g.flags, hasBargainFlag: true, metThalia: true } } as GameState
+    const mill = applyEffect(s, { goto: 'maw:mill' })
+    ok(mill.sceneId === 'maw:mill' && !mill.flags.maskedSet2 && mill.flags.maskedBeat !== 'mirror', 'Ch1 Mill Line does not open the Ch2 mirror')
+  }
+  ok((M.SET2_BYPASS_SCENES as readonly string[]).includes('maw:mill'), 'the bypass scene is the Mill Line')
+}
+
+// ── 12. Vessel Drill Line after a Down: Fight locked while HURT; Run does not spend a second Hand ──
+{
+  const g = afterChapterOne('vessel', 6)
+  const hurt = {
+    ...g,
+    sceneId: 'ch2:v-blown',
+    health: 1,
+    hands: 2,
+    flags: { ...g.flags, coverBlown: true, drillPast: undefined, ch2RunHand: undefined },
+  } as GameState
+  const fight = row(hurt, 'fight')
+  ok(!!fight && fight.label === 'Fight the dragoons' && fight.locked === 'Too hurt to fight.' && !isChoiceOn(hurt, fight.enable), 'Fight the dragoons is locked while HURT')
+  const run = row(hurt, 'run')
+  ok(!!run && run.effects.flash === DRILL_RUN_HURT_FLASH && !run.effects.flag?.ch2RunHand && !run.sub, `HURT Run flash is exact, no Hand (${run?.effects.flash})`)
+  const fled = applyEffect(hurt, run!.effects)
+  ok(fled.hands === 2 && fled.sceneId === 'ch2:v-ribs' && fled.flash === DRILL_RUN_HURT_FLASH, `Run after a Down spends no Hand (hands ${fled.hands}, ${fled.sceneId})`)
+  const hale = { ...hurt, health: 3 } as GameState
+  ok(isChoiceOn(hale, row(hale, 'fight')!.enable), 'Fight the dragoons opens once Health holds')
+  const haleRun = row(hale, 'run')
+  ok(!!haleRun?.sub && /hand/i.test(haleRun.sub!) && !!haleRun.effects.flag?.ch2RunHand, 'healthy Run still costs a Hand')
+  const haleFled = applyEffect(hale, haleRun!.effects)
+  ok(haleFled.hands === 1, `healthy Run spends a Hand (${haleFled.hands})`)
+}
+
+
 
 if (fails) { console.log(`v268: ${fails} of ${checks} checks failed`); process.exit(1) }
 console.log(`v268 ok (${checks} checks)`)
