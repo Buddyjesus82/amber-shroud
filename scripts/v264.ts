@@ -42,7 +42,7 @@ ok((src.match(/'[^']{20,}'|"[^"]{20,}"/g) ?? []).length === 14, 'still exactly h
 ok(LINES.length === 14 && new Set(LINES).size === 14, 'his 14 lines, each once')
 const sw = readFileSync('public/sw.js', 'utf8')
 ok(sw.includes('covers/masked-figure.jpg') && sw.includes('covers/masked-far.jpg'), 'his two covers precached')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && sw.includes("'amber-shroud-v268'"), 'build v264')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && sw.includes("'amber-shroud-v269'"), 'build v264')
 
 // ── Fixtures ──
 // v266: these test his random walk, so the four guaranteed set-piece beats are already spent (scripts/v266.ts tests those).

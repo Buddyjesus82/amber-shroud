@@ -55,7 +55,7 @@ const seen = (s: GameState) => Number(s.flags.maskedSeen ?? 0)
 const HOME_SCENE: Record<DoorId, string> = { prisoner: 'camp:yard', outcast: 'spine:ridge', vessel: 'thresh:cell' }
 const home = (door: DoorId) => ({ sceneId: HOME_SCENE[door], hubId: getScene(HOME_SCENE[door]).hubId ?? null })
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v268')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v268')
 
 // ── 1. Chapter One: the road beat comes first ──
 const ROAD = M.SET1_SCENES as Record<DoorId, string>

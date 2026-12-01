@@ -299,7 +299,7 @@ function chokeApproach(state: GameState, c: Choice): Choice {
 /**
  * v262 rewrote the Ossuary "Toward Red Maw" into the trek. v263 (Jeramie): the Ossuary fork walks into Chapter 4
  * (Toward Red Maw to the Red-Dust Choke, the unmarked track to the Blank Turnoff, 1 Sap each, no road fight),
- * and the v262 trek moves onto the Choke's "Toward the Approach" (2 Sap, Needs 3, road fights, same back down).
+ * and the v262 trek moves onto the Choke's "Toward the Approach" (2 Sap, Needs 6, road fights, same back down).
  */
 export function withOssuaryRoad(state: GameState, rows: Choice[]): Choice[] {
   if (!state.flags.ch3Out || !onFoot(state) || !state.flags.chapter1Done) return rows

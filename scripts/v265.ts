@@ -30,7 +30,7 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v265')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v265')
 
 const g = chapterTwoFromCode('outcast')
 const mid = (sceneId: string, over: Partial<GameState> = {}, flags: Record<string, boolean | string | number> = {}): GameState => ({

@@ -26,7 +26,7 @@ import {
   CHAPTER_ONE_END,
 } from '../game/engine'
 import { heatFactions, heatRiseLine } from '../game/heat'
-import { effectPills, listedKit } from '../game/kit'
+import { choicePills, listedKit } from '../game/kit'
 import { isMawExit, showMapButton } from '../game/map'
 import { roadChoices } from '../game/returnRoad'
 import { encounterSpeaker, HEALTH_MAX, isEncounterResult } from '../game/encounter'
@@ -366,7 +366,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
       group: c.group,
       locked: !on,
       lockedNote: !on && shownText(state, c.locked) !== shownText(state, c.sub) ? shownText(state, c.locked) : undefined,
-      pills: effectPills(c.effects, state.heat, state.items),
+      pills: choicePills(state, c),
       onClick: () => {
         if (!on) return
         // v268: the End of Chapter Three card's Back to the title works like Chapter One's (the game is already saved).
