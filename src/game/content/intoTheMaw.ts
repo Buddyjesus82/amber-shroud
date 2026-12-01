@@ -93,9 +93,17 @@ const GREG_BEATEN: Cond = { any: [{ flag: 'ch2Won_jaws' }, { flag: 'ch2Won_recko
 const RIBS_WAY: Cond = { any: [VEIN_KEY, { item: 'spire_key' }, { flag: 'bleedCore' }, { flag: 'airlockFreq' }] }
 
 /** The Valerius foot of each route. Win the fight, or bring the ribs down with the Key, then on into the Abyssal Ribs. */
-function abyssChoices(collapseLabel: string): Choice[] {
+/** v267: the Bleeding Room once the Hollow is freed. The same words as the room's second paragraph; nothing new. */
+export const BLEED_FREED_BODY = "The Hollow stares at the cup on your belt. 'They hung one of those on me once. I think. It didn't fill.'"
+
+/** v267: the Vessel's Valerius warning beat at the top of the Smuggler's Run (Jeramie, t1349u, option 2). Approved as written. */
+export const VALERIUS_WARNING = 'Valerius is already on the stone below. Once you drop into the run, there is no time to change your hands.'
+/** v267: approved (t1349u). The Vessel's fight row on this beat: the fight starts only here. */
+export const VALERIUS_DROP_LABEL = 'Drop into the run'
+
+function abyssChoices(collapseLabel: string, fightLabel = 'Fight Valerius'): Choice[] {
   return [
-    { id: 'fight', label: 'Fight Valerius', tone: 'danger', show: { not: abyssClear }, effects: { flag: { ch2Fight: 'valerius' }, ambush: { kind: 'overseer', line: 'Overseer Valerius. Shock-baton up, the squad at his back, the rig glowing behind them.' } } },
+    { id: 'fight', label: fightLabel, tone: 'danger', show: { not: abyssClear }, effects: { flag: { ch2Fight: 'valerius' }, ambush: { kind: 'overseer', line: 'Overseer Valerius. Shock-baton up, the squad at his back, the rig glowing behind them.' } } },
     { id: 'collapse', label: collapseLabel, tone: 'hunger', show: { all: [{ not: abyssClear }, { item: 'spire_key' }] }, effects: { flag: { ribsCollapsed: true }, goto: 'ch2:ribs' } },
     { id: 'on', label: 'Into the Abyssal Ribs', tone: 'hunger', show: abyssClear, effects: { goto: 'ch2:ribs' } },
     rustPocketsEntry,
@@ -439,6 +447,8 @@ Greg sees the gold dust on you and steps back. 'Seeker business goes through. Se
     body: `A runner chained to a vein of raw resin, a tube in his arm, a row of cups filling from it. This is how the cups get full. This is what yours was supposed to be.
 
 The Hollow stares at the cup on your belt. 'They hung one of those on me once. I think. It didn't fill.'`,
+    // v267: once he is freed he is not chained. Existing words only: the second half of the room, as written.
+    variants: [{ if: { flag: 'vexFreed' }, body: BLEED_FREED_BODY }],
     choices: [
       { id: 'quiet', label: 'Free him quietly', sub: '1 Sap. Seeker Heat +1.', show: { all: [{ flagUnset: 'vexFreed' }] }, enable: { all: [vesselGarb, { heatMax: ['seekers', 3] }, { sapMin: 2 }] }, locked: 'Needs: the cloth, 1 Sap, Seeker Heat 3 or less', effects: { sap: -1, heat: { seekers: 1 }, flag: { vexFreed: true, vexLeft: false }, flash: 'You fold the tube and set a cup under the drip so the row still fills. Slower. Nobody counts drips.' } },
       { id: 'rite', label: 'Free him by rite', sub: 'Seeker Heat +1.', show: { all: [{ flagUnset: 'vexFreed' }, { heatMax: ['seekers', 2] }] }, enable: { flag: 'cupPassed' }, locked: 'Needs: the cup test passed', effects: { heat: { seekers: 1 }, flag: { vexFreed: true, vexLeft: false }, flash: RITE_HOLD } },
@@ -504,7 +514,9 @@ The Hollow stares at the cup on your belt. 'They hung one of those on me once. I
     kind: 'story',
     title: 'The Collapse',
     body: "Valerius's trail turns back toward the inner garrison, leaving the forward path clear.",
-    choices: abyssChoices('Use the Spire Key on the ribs'),
+    // v267: until Valerius is beaten or the ribs come down, this is the warning beat. Gear stays open; the fight waits for the drop.
+    variants: [{ if: { not: abyssClear }, body: VALERIUS_WARNING }],
+    choices: abyssChoices('Use the Spire Key on the ribs', VALERIUS_DROP_LABEL),
   },
 
   // ── Outcast: "Cast Out Twice" ──
@@ -850,15 +862,15 @@ export function chapterTwoSummary(f: Record<string, unknown>, items: Record<stri
   const pearl = (items.deep_memory_pearl ?? 0) > 0 || f.statueSiphoned ? 'yes' : 'no'
   const vex = f.vexFate === 'scout' ? 'scout' : f.vexFate === 'burn' ? 'memory burned (BLEED-CORE)' : f.vexFate === 'siphoned' ? 'siphoned, no recovery' : f.vexFate === 'freq' ? 'gave the frequency' : f.vexFreed ? 'freed' : 'left in chains'
   const shop = f.murchShop === 'stripped' ? ' (shop stripped)' : ''
-  const kip = f.kipFate === 'hands' ? 'camp-hands at The Bleached Spine' : f.kipFate === 'gone' ? 'turned away' : f.kipCodes === 'pried' ? 'met, codes pried' : f.kipCodes ? 'met' : 'not met'
-  const murch = f.murchProtected ? 'safe: vendor ahead' : f.murchCaptured ? 'captured' : f.murchAbandoned ? 'left behind' : 'not met'
+  const kip = f.kipFate === 'hands' ? 'camp-hands at The Bleached Spine' : f.kipFate === 'gone' ? 'turned away' : f.kipCodes === 'pried' ? 'met, codes pried' : f.kipCodes || f.metKip ? 'met' : 'not met'
+  const murch = f.murchProtected ? 'safe: vendor ahead' : f.murchCaptured ? 'captured' : f.murchAbandoned ? 'left behind' : f.metMurch ? 'met' : 'not met'
   const g = f.gregStanding
   const greg = g === 'hostile' ? 'enemies' : g === 'paid' ? 'paid' : g === 'worked' ? 'worked for them' : g === 'bypassed' ? 'slipped past' : g === 'sold' ? 'sold out' : 'never settled'
   // v213: run-state rows, read from existing flags only.
-  const sybella = f.sybellaBargain ? 'bargain struck' : f.sybellaHunting ? 'hunting you' : 'not met'
-  const ossa = f.ossaRobbed ? 'robbed' : f.ossaAlly ? 'ally' : f.ossaMet ? 'met' : 'not met'
+  const sybella = f.sybellaBargain ? 'bargain struck' : f.sybellaHunting ? 'hunting you' : f.metSybella ? 'met' : 'not met'
+  const ossa = f.ossaRobbed ? 'robbed' : f.ossaAlly ? 'ally' : f.ossaMet || f.metOssa ? 'met' : 'not met'
   const pike = f.bayPikeTook ? 'took from his bay' : 'left alone'
-  const thalia = f.thaliaFavor ? 'favor taken' : f.thaliaCalledOff ? 'called off' : 'not met'
+  const thalia = f.thaliaFavor ? 'favor taken' : f.thaliaCalledOff ? 'called off' : f.metThalia || f.thaliaBelieves || f.thaliaKnows ? 'met' : 'not met'
   // v214: the row says Kaelen once his name is learned, the trader before.
   const kaelenLabel = kaelenNamed(f) ? 'Kaelen' : 'The trader'
   const kaelen = f.kaelenKnown || f.metKaelen ? 'met' : 'not met'

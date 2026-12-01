@@ -7,7 +7,7 @@ import type { DoorId, GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v266'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v266'"), 'build v262')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v267'"), 'build v262')
 ok(ROAD_SAP === 2 && ROAD_COST_SUB === 'Costs 2 Sap. The road can find you.' && ROAD_NEED_LOCK === 'Needs: 3 Sap', 'approved cost lines')
 ok(readFileSync('src/components/PlayScreen.tsx', 'utf8').includes('roadChoices') && readFileSync('src/game/returnRoad.ts', 'utf8').includes("'Walk back down'"), 'Walk back down is offered through the road rows')
 
