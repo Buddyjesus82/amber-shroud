@@ -9,7 +9,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v267'"), 'build v253')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v253')
 
 // ── The two approved tails, from the live content ──
 const WATCHER = 'He stays. A Watcher on the stair sees you: Seeker Heat +1.'

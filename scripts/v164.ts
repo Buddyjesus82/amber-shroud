@@ -11,8 +11,8 @@ import * as M from '../src/game/masked.ts'
 
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
-ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v267'"), 'SW cache v167')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v267'"), 'Build label v168')
+ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v268'"), 'SW cache v167')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v268'"), 'Build label v168')
 
 // The file: 960x540 JPEG, cover-sized, precached.
 const buf = readFileSync('public/covers/masked-far.jpg')

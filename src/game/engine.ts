@@ -34,9 +34,10 @@ import { chapterThreeAfter } from './ch3'
 import { AMBUSH_SCRAP, chapterFourAfter, chapterFourResolve, ch4MapLocked } from './ch4'
 import { kaelenAsk } from './kaelenAsks'
 import { RUBBLE_SAP, rubbleLoot, rubbleResolve } from './rubble'
-import { chapterTwoAfter, chapterTwoUnlock, isChapterTwoCode } from './ch2'
+import { chapterTwoAfter, chapterTwoUnlock, isChapterTwoCode, isChapterTwoGround } from './ch2'
 import { CH2_ENTRY, chapterTwoSummary } from './content/intoTheMaw'
-import { COURTYARD_CLEARED, COURTYARD_PULLS, COURTYARD_RIP, COURTYARD_SLOW, CROSSHAVEN_CRANK_SLIPS, CROSSHAVEN_GATE_OPENS, MARTA_SPEAKER } from './content/luminspire'
+import { CH3_END } from './content/ch3EndLines'
+import { chapterThreeSummary, COURTYARD_CLEARED, COURTYARD_PULLS, COURTYARD_RIP, COURTYARD_SLOW, CROSSHAVEN_CRANK_SLIPS, CROSSHAVEN_GATE_OPENS, MARTA_SPEAKER } from './content/luminspire'
 import { ROAD_NOT_NOW, roadChoice, roadFromText, isTravelText, roadPhrase, midChapterOnMaw, midChapterTrek, mawPinOpen, isLongClimb, withOssuaryRoad } from './returnRoad'
 import { CLOSING_PRESSURE, FORCED_PRESSURE, closingNow, homeFaction, restCoolLine, restCools } from './closing'
 import {
@@ -243,6 +244,7 @@ export function sceneProse(state: GameState): string {
 
 export function bodyOf(state: GameState): string {
   if (state.sceneId === 'ch2:end' && !state.flags.encounterHere) return chapterTwoSummary(state.flags, state.items)
+  if (state.sceneId === CH3_END && !state.flags.encounterHere) return chapterThreeSummary(state.flags, state.items)
   if (state.flags.downed || (state.health ?? 1) <= 0) {
     const note = state.flags.downedNote
     return typeof note === 'string' && note ? note : downedNote(state)
@@ -262,8 +264,23 @@ export function bodyOf(state: GameState): string {
 export { KAELEN_INTRO } from './roads'
 import { KAELEN_INTRO, kaelenNamed, ROADS } from './roads'
 
+/** A last-Sap rescue in Chapter 2 stays in this chapter, near the Approach. */
+function chapterTwoRescue(state: GameState): boolean {
+  if (!state.flags.ch2Started || state.flags.chapter2Done) return false
+  // Mid-chapter return already standing on a Chapter 1 hub keeps that hub's rescue.
+  if (state.flags.returnAt && (state.hubId === 'camp04' || state.hubId === 'spine' || state.hubId === 'threshold' || state.hubId === 'redmaw')) return false
+  return state.chapterId === 'into-the-maw' || isChapterTwoGround(state.sceneId) || state.sceneId === 'maw:tunnels' || !!state.flags.tunnelsFromCh2
+}
+
+function stayOnChapterTwoApproach(state: GameState): boolean {
+  if (!chapterTwoRescue(state) || state.flags.returnAt) return false
+  const from = state.flags.crisisFrom
+  return typeof from === 'string' && (isChapterTwoGround(from) || from === 'maw:tunnels')
+}
+
 function pickCrisis(state: GameState): string {
   if (state.chapterId === 'cache-run') return 'crisis:dunes'
+  if (chapterTwoRescue(state)) return 'crisis:maw'
   if (state.hubId === 'camp04') return state.flags.chapter1Done ? 'crisis:camp-alone' : 'crisis:camp'
   if (state.hubId === 'spine') return state.flags.outcastRescued || state.flags.crisisSpine ? 'crisis:spine-again' : 'crisis:spine'
   if (state.hubId === 'threshold') return 'crisis:thresh'
@@ -925,6 +942,8 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
   const softened = softenCartel(state, fx)
   if (softened !== fx) fx = { ...softened, flash: fx.flash ? `${fx.flash} ${DISGUISE_SOFTEN_NOTE}` : DISGUISE_SOFTEN_NOTE }
   let dest = resolveDest(state, fx)
+  // v268: getting up from Approach Dry after a Chapter 2 fall stays at the Approach, not the Rim hub.
+  if (dest === 'maw:rim' && state.sceneId === 'crisis:maw' && stayOnChapterTwoApproach(state)) dest = CH2_ENTRY
   // v224: Jodi's tarp is once, on the shade-well leg, before she is the trader in the shade.
   const jodiOpen =
     state.door === 'outcast' &&

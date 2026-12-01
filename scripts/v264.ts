@@ -42,7 +42,7 @@ ok((src.match(/'[^']{20,}'|"[^"]{20,}"/g) ?? []).length === 14, 'still exactly h
 ok(LINES.length === 14 && new Set(LINES).size === 14, 'his 14 lines, each once')
 const sw = readFileSync('public/sw.js', 'utf8')
 ok(sw.includes('covers/masked-figure.jpg') && sw.includes('covers/masked-far.jpg'), 'his two covers precached')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && sw.includes("'amber-shroud-v267'"), 'build v264')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && sw.includes("'amber-shroud-v268'"), 'build v264')
 
 // ── Fixtures ──
 // v266: these test his random walk, so the four guaranteed set-piece beats are already spent (scripts/v266.ts tests those).
@@ -216,11 +216,18 @@ for (const ch of [2, 3, 4]) {
 {
   const out = execFileSync('npx', ['tsx', 'scripts/masked-sim.ts', '25'], { encoding: 'utf8' })
   const line = out.split('\n').find((l) => l.startsWith('all')) ?? ''
-  const nums = [...line.matchAll(/Ch(\d) ([\d.]+)/g)].map((m) => Number(m[2]))
-  const total = Number(/run ([\d.]+)/.exec(line)?.[1])
+  const random = [...line.matchAll(/Ch(\d) ([\d.]+)/g)].map((m) => Number(m[2]))
+  // v268 (Jeramie, t1354u): Chapter One has no random sighting before its road beat, so the Chapter One appearance is
+  // the road beat itself. Count every appearance a player sees: the random walk plus the set-piece beats.
+  const beatLine = out.split('\n').find((l) => l.startsWith('beats')) ?? ''
+  const beats = [...beatLine.matchAll(/Ch(\d) ([\d.]+)/g)].map((m) => Number(m[2]))
+  const nums = random.map((n, i) => +(n + (beats[i] ?? 0)).toFixed(2))
+  const total = +nums.reduce((a, b) => a + b, 0).toFixed(2)
   console.log(line)
-  ok(nums.length === 4 && nums.every((n) => n >= 1), `every chapter sees him (${nums.join(', ')})`)
-  ok(total >= 7.5 && total <= 12, `about 8-11 a run (${total})`)
+  console.log(beatLine)
+  ok(random.length === 4 && beats.length === 4, 'sim lines read')
+  ok(nums.every((n, i) => (i === 0 ? beats[0] >= 0.5 : random[i] >= 1)), `every chapter sees him: Ch1 by its road beat, Ch2-4 by the random walk (${nums.join(', ')})`)
+  ok(total >= 7.5 && total <= 12, `about 8-11 a run, beats included (${total})`)
   ok(nums[0] < total * 0.45, `not front-loaded: Chapter One under half (${nums[0]} of ${total})`)
 }
 

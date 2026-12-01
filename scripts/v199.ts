@@ -4,12 +4,13 @@ import { applyEffect, newGame, visibleChoices } from '../src/game/engine.ts'
 import { getScene, hasScene } from '../src/game/content/index.ts'
 import { COVER_BAND, playCoverFile, playCoverKey } from '../src/game/art.ts'
 import { encounterSpec } from '../src/game/encounter.ts'
+import { CH2_STARTS } from '../src/game/content/intoTheMaw.ts'
 import type { DoorId, GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 const sw = readFileSync('public/sw.js', 'utf8')
-ok(sw.includes("CACHE = 'amber-shroud-v267'"), 'SW cache v199')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v267'"), 'Build v199')
+ok(sw.includes("CACHE = 'amber-shroud-v268'"), 'SW cache v199')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v268'"), 'Build v199')
 const at = (door: DoorId, sceneId: string, extra: Partial<GameState> = {}, flags: Record<string, unknown> = {}): GameState => {
   const g = newGame(door)
   return { ...g, sceneId, sap: 9, health: 6, ...extra, flags: { ...g.flags, noMasked: true, ...flags } } as GameState
@@ -90,7 +91,7 @@ for (const door of ['prisoner', 'vessel', 'outcast'] as const) {
   const ch2 = at(door, 'ch2:approach', {}, { ch2Started: true, chapter1Done: true })
   const t2 = walk(ch2, 'tunnels')
   ok(t2.sceneId === 'maw:tunnels' && pick(t2, 'approach').sceneId === 'ch2:approach' && !ids(t2).includes('rim'), `${door}: ch2 tunnels return to approach`)
-  ok(pick(pick(t2, 'gullet'), 'on-ch2').sceneId === 'ch2:approach', `${door}: ch2 gullet`)
+  ok(pick(pick(t2, 'gullet'), 'on-ch2').sceneId === CH2_STARTS[door], `${door}: ch2 gullet drops on that door's Maw route, not the Approach`)
   const b = walk(t2, 'drain')
   ok(b.sceneId === 'maw:bargain', `${door}: drain → bargain`)
   const paid = pick({ ...b, items: { ...b.items, scrap: 6, glints: 0 } }, 'pay')

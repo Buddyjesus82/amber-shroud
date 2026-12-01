@@ -110,11 +110,30 @@ function abyssChoices(collapseLabel: string, fightLabel = 'Fight Valerius'): Cho
   ]
 }
 
-function drillChoices(next: string, kind: 'drilllead' | 'dragoon', fightLabel: string, tag: string): Choice[] {
+/** v268: after a Down on the Vessel's Drill Line, Run no longer spends a second Hand. */
+export const DRILL_RUN_HURT_FLASH = 'You run flat out. You have nothing left to spend but the road.'
+
+function drillChoices(next: string, kind: 'drilllead' | 'dragoon', fightLabel: string, tag: string, hurtSoft = false): Choice[] {
+  const fight: Choice = {
+    id: 'fight',
+    label: fightLabel,
+    tone: 'danger',
+    show: { flagUnset: 'drillPast' },
+    ...(hurtSoft ? { enable: { healthMin: 3 } as const, locked: 'Too hurt to fight.' } : {}),
+    effects: { flag: { ch2Fight: tag, drillPast: true }, ambush: { kind, line: kind === 'dragoon' ? 'Gold-trimmed riders come down the stair on resin-shod mounts. Seeker dragoons.' : 'The drill team lead steps out ahead of the rig, a hand-drill on a strap, goggles down.' } },
+  }
+  const run: Choice[] = hurtSoft
+    ? [
+        { id: 'run', label: 'Run', sub: 'Costs a hand.', show: { all: [{ flagUnset: 'drillPast' }, { healthMin: 3 }] }, effects: { flag: { drillPast: true, ch2RunHand: true }, goto: next, flash: 'You run flat out. It costs you a hand.' } },
+        { id: 'run', label: 'Run', show: { all: [{ flagUnset: 'drillPast' }, { not: { healthMin: 3 } }] }, effects: { flag: { drillPast: true }, goto: next, flash: DRILL_RUN_HURT_FLASH } },
+      ]
+    : [
+        { id: 'run', label: 'Run', sub: 'Costs a hand.', show: { flagUnset: 'drillPast' }, effects: { flag: { drillPast: true, ch2RunHand: true }, goto: next, flash: 'You run flat out. It costs you a hand.' } },
+      ]
   return [
     { id: 'on', label: 'Go on', tone: 'hunger', show: { flag: 'drillPast' }, effects: { goto: next } },
-    { id: 'fight', label: fightLabel, tone: 'danger', show: { flagUnset: 'drillPast' }, effects: { flag: { ch2Fight: tag, drillPast: true }, ambush: { kind, line: kind === 'dragoon' ? 'Gold-trimmed riders come down the stair on resin-shod mounts. Seeker dragoons.' : 'The drill team lead steps out ahead of the rig, a hand-drill on a strap, goggles down.' } } },
-    { id: 'run', label: 'Run', sub: 'Costs a hand.', show: { flagUnset: 'drillPast' }, effects: { flag: { drillPast: true, ch2RunHand: true }, goto: next, flash: 'You run flat out. It costs you a hand.' } },
+    fight,
+    ...run,
   ]
 }
 
@@ -507,7 +526,7 @@ The Hollow stares at the cup on your belt. 'They hung one of those on me once. I
     title: 'Cover Blown',
     body: `The lamps that bowed to you turn. 'False cup!' Sybella's drill team comes down the stair after you.\n\n${DRILL_BREACH}`,
     variants: [{ if: { flagUnset: 'coverBlown' }, body: `Sybella's drill team comes down the stair after you.\n\n${DRILL_BREACH}` }],
-    choices: [...drillChoices('ch2:v-ribs', 'dragoon', 'Fight the dragoons', 'dragoons'), crucibleEntry],
+    choices: [...drillChoices('ch2:v-ribs', 'dragoon', 'Fight the dragoons', 'dragoons', true), crucibleEntry],
   },
   {
     id: 'ch2:v-ribs',
@@ -860,7 +879,7 @@ export function chapterTwoSummary(f: Record<string, unknown>, items: Record<stri
   const key = f.keySurrendered ? 'surrendered to Greg' : (items.spire_key ?? 0) > 0 ? 'kept' : 'never found'
   const statues = f.statueSiphoned ? 'freed' : 'sealed'
   const pearl = (items.deep_memory_pearl ?? 0) > 0 || f.statueSiphoned ? 'yes' : 'no'
-  const vex = f.vexFate === 'scout' ? 'scout' : f.vexFate === 'burn' ? 'memory burned (BLEED-CORE)' : f.vexFate === 'siphoned' ? 'siphoned, no recovery' : f.vexFate === 'freq' ? 'gave the frequency' : f.vexFreed ? 'freed' : 'left in chains'
+  const vex = f.vexFate === 'scout' ? 'scout' : f.vexFate === 'burn' ? 'memory burned (BLEED-CORE)' : f.vexFate === 'siphoned' ? 'siphoned, no recovery' : f.vexFate === 'freq' ? 'gave the frequency' : f.vexFreed ? 'freed' : f.vexLeft || f.metHollow ? 'left in chains' : 'not met'
   const shop = f.murchShop === 'stripped' ? ' (shop stripped)' : ''
   const kip = f.kipFate === 'hands' ? 'camp-hands at The Bleached Spine' : f.kipFate === 'gone' ? 'turned away' : f.kipCodes === 'pried' ? 'met, codes pried' : f.kipCodes || f.metKip ? 'met' : 'not met'
   const murch = f.murchProtected ? 'safe: vendor ahead' : f.murchCaptured ? 'captured' : f.murchAbandoned ? 'left behind' : f.metMurch ? 'met' : 'not met'
@@ -870,7 +889,8 @@ export function chapterTwoSummary(f: Record<string, unknown>, items: Record<stri
   const sybella = f.sybellaBargain ? 'bargain struck' : f.sybellaHunting ? 'hunting you' : f.metSybella ? 'met' : 'not met'
   const ossa = f.ossaRobbed ? 'robbed' : f.ossaAlly ? 'ally' : f.ossaMet || f.metOssa ? 'met' : 'not met'
   const pike = f.bayPikeTook ? 'took from his bay' : 'left alone'
-  const thalia = f.thaliaFavor ? 'favor taken' : f.thaliaCalledOff ? 'called off' : f.metThalia || f.thaliaBelieves || f.thaliaKnows ? 'met' : 'not met'
+  // v268: paying or refusing Thalia's Bargain also counts as met (v267 missed this drain path).
+  const thalia = f.thaliaFavor ? 'favor taken' : f.thaliaCalledOff ? 'called off' : f.metThalia || f.thaliaBelieves || f.thaliaKnows || f.hasBargainFlag || f.bargainRefused ? 'met' : 'not met'
   // v214: the row says Kaelen once his name is learned, the trader before.
   const kaelenLabel = kaelenNamed(f) ? 'Kaelen' : 'The trader'
   const kaelen = f.kaelenKnown || f.metKaelen ? 'met' : 'not met'

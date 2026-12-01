@@ -15,7 +15,7 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v267'"), 'build v263')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v263')
 
 const OSSUARY_BODY = 'The flagstones tip down into a dry wash. Bleached ribs stick out of the sand like fence posts, and Cartel mile-markers lie snapped and half-buried among them. Boot tracks come in from every direction. Far fewer lead back out.'
 const g = chapterTwoFromCode('outcast')
@@ -37,7 +37,9 @@ const cut = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {}): Ga
 } as GameState)
 const row = (s: GameState, id: string) => visibleChoices(s).find((c) => c.id === id)
 const ids = (s: GameState) => visibleChoices(s).map((c) => c.id)
-const press = (s: GameState, id: string) => { const c = row(s, id); if (!c) throw new Error(`no ${id} on ${s.sceneId}: ${ids(s).join()}`); return applyEffect(s, c.effects) }
+const press1 = (s: GameState, id: string) => { const c = row(s, id); if (!c) throw new Error(`no ${id} on ${s.sceneId}: ${ids(s).join()}`); return applyEffect(s, c.effects) }
+// v268: the first fork step stops on the End of Chapter Three card; Continue walks on (checked in section 2 and v268.ts).
+const press = (s: GameState, id: string) => { const n = press1(s, id); return n.sceneId === 'ch3:end' ? press1(n, 'continue') : n }
 const calm = (s: GameState): GameState => ({ ...s, flash: undefined })
 const fightOut = (s: GameState): GameState => {
   for (let i = 0; i < 40 && s.flags.encounterHere; i++) {
@@ -76,6 +78,8 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
   }
   ok(fights === 0, `Toward Red Maw: no road fight on entry (${fights} in 40 seeds)`)
   const os = cut()
+  const card = press1(os, 'toward-redmaw')
+  ok(card.sceneId === 'ch3:end' && card.sap === 7 && card.flags.chapter3Done && card.checkpoint?.sceneId === 'ch3:ossuary', 'v268: the first step stops on the End of Chapter Three card, Sap paid')
   const ch = press(os, 'toward-redmaw')
   ok(ch.sceneId === 'ch4:choke' && ch.sap === 7 && !ch.flash, 'Toward Red Maw: to the Choke, 1 Sap, no extra line')
   ok(ch.flags.chapter3Done && ch.hands === HANDS_MAX && ch.hubId === 'deepcuts' && ch.chapterId === 'luminspire', `Chapter 4 starts: Hands ${ch.hands}, hub ${ch.hubId}`)

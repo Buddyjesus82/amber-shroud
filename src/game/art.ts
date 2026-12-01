@@ -970,6 +970,8 @@ export function playCoverKey(state: GameState, scene: Pick<Scene, 'id' | 'art' |
   // v216: Wren's own art (from her portrait card) when she is the helper.
   if (id === 'ch3:wagon' && state.flags.ch3Helper === 'wren') return 'ch3_wagon_wren'
   if (id === 'ch3:tent' && state.flags.wrenPromise) return 'ch3_wren_deal'
+  // v268: the End of Chapter Three card keeps the Ossuary Cut's cover (no new art).
+  if (id === 'ch3:end') return 'ch3_ossuary'
   if (CH3_ART[id]) return CH3_ART[id]
   // v263 (branch): Chapter 4 covers.
   const CH4_ART: Record<string, CoverKey> = { 'ch4:choke': 'ch4_choke', 'ch4:toll': 'ch4_toll', 'ch4:wren': 'ch4_wren', 'ch4:vat': 'ch4_vat', 'ch4:ribs': 'ch4_ribs', 'ch4:turnoff': 'ch4_turnoff', 'ch4:haul': 'ch4_haul', 'ch4:slips': 'ch4_slips' }

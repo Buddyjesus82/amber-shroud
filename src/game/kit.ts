@@ -382,7 +382,10 @@ export function kitLine(items: Partial<Record<ItemId, number>>): string {
 
 export type CostPill = { kind: 'sap' | 'item' | 'heat'; text: string }
 
-export function effectPills(fx: Effect, heat?: Partial<Record<'cartel' | 'seekers' | 'strays', number>>): CostPill[] {
+/** Same spend order as spendValued (the sand keeps the first of these you carry). */
+const HOLLOW_BURY_ORDER: ItemId[] = ['vial_drop', 'glints', 'kallik_mark', 'strider_bit', 'ceremonial_cloth', 'rusted_dagger', 'wrench', 'silas_tip', 'shiv']
+
+export function effectPills(fx: Effect, heat?: Partial<Record<'cartel' | 'seekers' | 'strays', number>>, items?: Partial<Record<ItemId, number>>): CostPill[] {
   const pills: CostPill[] = []
   if (fx.sap && fx.sap < 0) pills.push({ kind: 'sap', text: `Sap ${fx.sap}` })
   if (fx.health && fx.health < 0) pills.push({ kind: 'sap', text: `Health ${fx.health}` })
@@ -419,6 +422,11 @@ export function effectPills(fx: Effect, heat?: Partial<Record<'cartel' | 'seeker
         pills.push({ kind: 'heat', text: n > 0 ? `${label} +${n}` : `${label} Heat ${n}` })
       }
     }
+  }
+  // Sybella's "Bait the Hollows": the spend lands on the next card, but the tag should show what the sand keeps.
+  if (fx.goto === 'ch1:hollow' && items) {
+    const id = HOLLOW_BURY_ORDER.find((k) => (items[k] ?? 0) > 0)
+    if (id && ITEMS[id]) pills.push({ kind: 'item', text: id === 'glints' || id === 'scrap' ? `− ${moneyLabel({ [id]: 1 })}` : `− ${ITEMS[id].name}` })
   }
   return pills
 }

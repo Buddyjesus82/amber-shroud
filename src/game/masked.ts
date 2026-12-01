@@ -15,7 +15,7 @@ import {
   MASKED_BLOCK_LINE, MASKED_BOOTS_LINE, MASKED_CHASE_LINE, MASKED_DROP_LINE, MASKED_FLAKE_LINE, MASKED_GAP, MASKED_GLIMPSE_LINE, MASKED_GLIMPSE_LINES_EXTRA,
   MASKED_CHAPTER_ODDS, MASKED_INTERRUPT_LINE, MASKED_INTERRUPT_ODDS, MASKED_ODDS, MASKED_STRIKE_LINE, MASKED_WALKS, MASKED_TAKE_DROP_LINE, MASKED_TOLL_LINE, MASKED_WAIT_LINE, MASKED_WALKS_OFF_LINE,
 } from './maskedLines'
-import { FACE_LINE, HAND_LINE, LIFT_LINE, MARK_LINES, MARK_ROW, NOT_YET, SET1_SCENES, SET2_SCENES, SET3_SCENE, SET4_SCENES, SPIRE_SAID } from './maskedBeatLines'
+import { FACE_LINE, HAND_LINE, LIFT_LINE, MARK_LINES, MARK_ROW, NOT_YET, SET1_SCENES, SET2_BYPASS_SCENES, SET2_SCENES, SET3_SCENE, SET4_SCENES, SPIRE_SAID } from './maskedBeatLines'
 export * from './maskedBeatLines'
 
 const ALL_LINES = [
@@ -283,8 +283,13 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
   if (next.sceneId === SET1_SCENES[next.door] && !next.flags.maskedSet1 && !next.flags.maskedRoadWalked) next.flags = { ...next.flags, maskedRoadWalked: true }
   const arrived = next.sceneId !== state.sceneId
   if (next.flags.downed || (next.health ?? 1) <= 0) return next
-  // v159: the Prisoner's first sighting is guaranteed in the home camp, once Jaxson's job is taken.
-  if (arrived && forcedCampGlimpse(state, next, fx)) {
+  // v268: in Chapter One nothing of his lands until the door's road beat has (Jeramie, t1354u): no random sighting, no
+  // hunt interruption, no home-hub glimpse. The road beat is his first appearance on every door.
+  // Chapter One proper only: once it is done (the Red Maw stretch, or a save from before the road beat existed), the owed
+  // road beat lands on the next clean arrival (setPiece) and the walk goes on as before.
+  const beforeRoad = maskedChapter(next) === 1 && !next.flags.maskedSet1 && !next.flags.chapter1Done
+  // v159: the Prisoner's first sighting is guaranteed in the home camp, once Jaxson's job is taken. v268: only after the road beat.
+  if (!beforeRoad && arrived && forcedCampGlimpse(state, next, fx)) {
     next.flash = appendFlash(next, GLIMPSES[roll(next, 'line', GLIMPSES.length)])
     return stamp(next, 'glimpse')
   }
@@ -295,6 +300,7 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
   }
   const beat = setPiece(state, next, fx)
   if (beat) return beat
+  if (beforeRoad) return next
   if (!maskedActive(next) || maskedQuietScene(state.sceneId)) return next
   // v267: never on the first scene after the opening's "Get up" (Jeramie, t1349u), so his first look is not handed to
   // every run at the same spot. The Vessel's first scene is the Crucible escape (the rig, the stairs, Thalia at the top,
@@ -398,7 +404,9 @@ function setPiece(state: GameState, next: GameState, fx: { homeRoad?: unknown })
     return stamp(next, 'beat')
   }
   if (state.flags.encounterHere) return null
-  if (!f.maskedSet2 && id === SET2_SCENES[door]) {
+  // v268: the Thalia drain/clearance road (Mill Line) uses the same once-a-run mirror, in Chapter 2 only.
+  const onSet2 = id === SET2_SCENES[door] || (SET2_BYPASS_SCENES.includes(id) && maskedChapter(next) === 2)
+  if (!f.maskedSet2 && onSet2) {
     next.flags = { ...f, maskedSet2: true, maskedHere: true, maskedBeat: 'mirror' }
     return stamp(next, 'beat')
   }

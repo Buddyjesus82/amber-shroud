@@ -1287,6 +1287,11 @@ function resolveEncounterCore(
     critOut = false
     dmgIn = Math.min(dmgIn, room)
     dmgInPlain = Math.min(dmgInPlain, room)
+    // v268: the mirror fight's Strike break-off always costs the 1 Health (never the last one), card and bar alike.
+    if (f.maskedMirror && attacking) {
+      dmgIn = room
+      dmgInPlain = room
+    }
     critIn = false
   }
   const hitIn = (fn: (d: number) => number) => {
@@ -1545,7 +1550,9 @@ function resolveEncounterCore(
   if (spec.kind === 'masked' && (attacking || round >= MASKED_ROUNDS)) {
     const outcome = attacking ? MASKED_STRIKE_LINE : MASKED_WALKS_OFF_LINE
     const card = attacking ? `${top}\n\n${outcome}` : `${hitCard}\n\n${outcome}`
-    return holdCard(state, spec, card, outcome, { health: attacking ? 0 : healthDelta, sap, flag: { maskedFought: true } })
+    // v268: the mirror fight's Strike break-off takes the 1 Health its card shows (Jeramie, t1354u). A random block's Strike still costs nothing.
+    const free = attacking && !f.maskedMirror
+    return holdCard(state, spec, card, outcome, { health: free ? 0 : healthDelta, sap, flag: { maskedFought: true } })
   }
 
   const stood = mutualWin ? 'You are at 1 Health.' : ''

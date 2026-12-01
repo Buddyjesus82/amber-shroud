@@ -92,7 +92,7 @@ for (const door of DOORS) {
       const a = map.nodes.find((n) => n.id === e.a)!
       const b = map.nodes.find((n) => n.id === e.b)!
       for (let t = 1; t < 160; t++) {
-        const st = home(door, { sceneSteps: 20 + (t % 7), maskedStep: -99 }, a.sceneId)
+        const st = home(door, { sceneSteps: 20 + (t % 7), maskedStep: -99, maskedSet1: true }, a.sceneId) // v268: sightings in Chapter One follow the road beat
         const flags = { ...st.flags }
         delete flags.noMasked
         const s = { ...st, flags, ticks: t * 7 + 3, sap: 8 }

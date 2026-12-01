@@ -3325,7 +3325,7 @@ function assertHelpResolves(s: GameState, where: string) {
 {
   const NOISE = new Set(['encounterAt', 'huntQuiet'])
   // Rows that move you back to where you came from; the synthetic setup has no "from".
-  const RETURN_ROWS = new Set(['camp:gate back', 'roam:kaelen back', 'ch1:end title'])  // ch1:end title: PlayScreen sends you to the title screen
+  const RETURN_ROWS = new Set(['camp:gate back', 'roam:kaelen back', 'ch1:end title', 'ch3:end title'])  // ch1:end / ch3:end (v268) title: PlayScreen sends you to the title screen
   // Jeramie-approved look rows in Chapter 3 that stay put and change nothing on purpose (v242 Junction road,
   // v249 gate tallies, v253 Ossuary Cut). Their own scripts pin the exact lines.
   const APPROVED_LOOK_ROWS = new Set(['ch3:junction follow-road', 'ch3:rustvein read-tallies', 'ch3:ossuary read-markers', 'ch3:ossuary follow-tracks', 'ch3:ossuary toward-redmaw', 'ch3:ossuary unmarked-track'])
@@ -5364,7 +5364,7 @@ for (const [door, sceneId, hubId] of [['prisoner', 'camp:tower', 'camp04'], ['ou
 {
   const R = await import('../src/game/roads.ts')
   const { isHungerCommand } = await import('../src/game/hunger.ts')
-  assert(R.ROADS.prisoner.name === 'the Gullet' && R.ROADS.prisoner.from === 'west', 'Prisoner: the Gullet from the west')
+  assert(R.ROADS.prisoner.name === 'the Gullet' && R.ROADS.prisoner.from === 'south', 'Prisoner: the Gullet from the south')
   assert(R.ROADS.outcast.name === 'the Bone Wash' && R.ROADS.outcast.from === 'north', 'Outcast: the Bone Wash from the north')
   assert(R.ROADS.vessel.name === "the Pilgrim's Scar" && R.ROADS.vessel.from === 'southeast', "Vessel: the Pilgrim's Scar from the southeast")
   assert(/east/.test(HUBS.camp04.mawNote) && /Gullet/.test(HUBS.camp04.mawNote), 'Camp-04: Red Maw east, down the Gullet')
@@ -6919,16 +6919,20 @@ for (const [door, sceneId, hubId] of [['prisoner', 'camp:tower', 'camp04'], ['ou
   assert(sights > tries * 0.4 && sights < tries * 0.6, `v136: about 1 in 2 arrivals (${sights}/${tries})`)
   assert(!arrive(5, { maskedStep: 4 }).n.flags.maskedSeen, 'v133: never in two consecutive scenes')
   // v134: he walks the whole run, so Camp, the roads and the hubs carry him too (never the open scenes, a crisis, or the Chapter One end screen).
-  let early = 0, earlyKinds = 0
+  // v268 (Jeramie, t1354u): in Chapter One, only once the road beat has fired; before it, never.
+  let early = 0, earlyKinds = 0, beforeRoad = 0
   for (let t = 0; t < 400; t++) {
     let s = rawNewGame('outcast')
     s = { ...s, ticks: t, flags: { ...s.flags, sceneSteps: t, maskedStep: -99, huntQuiet: 0, encounterAt: t } }
+    if (rawApplyEffect(GE.applyEffect(s, { goto: 'spine:well', enterHub: 'spine' }), { goto: 'spine:ridge', ticks: 1 }).flags.maskedSeen) beforeRoad++
+    s = { ...s, flags: { ...s.flags, maskedSet1: true } }
     const n = rawApplyEffect(GE.applyEffect(s, { goto: 'spine:well', enterHub: 'spine' }), { goto: 'spine:ridge', ticks: 1 })
     if (n.flags.maskedSeen) early++
     // The Outcast's first Drop stays his own: nothing he leaves is a Drop before it is marked.
     if (!n.flags.firstDropMarked && ((n.items.vial_drop ?? 0) > 0 || n.flags.maskedDrop)) earlyKinds++
   }
-  assert(early > 0 && early < 400 * 0.8, `v134: he appears before Chapter One (${early}/400)`)
+  assert(early > 0 && early < 400 * 0.8, `v134: he appears before Chapter One is done, after the road beat (${early}/400)`)
+  assert(beforeRoad === 0, `v268: never in Chapter One before the road beat (${beforeRoad}/400)`)
   assert(earlyKinds === 0, 'v134: nothing he leaves hands the Outcast his first Drop')
   assert(M.MASKED_WALKS === 'whole-run' && M.MASKED_ODDS === 2, 'v136: whole run, about 1 in 2 arrivals')
   assert(!M.maskedActive({ ...rawNewGame('prisoner'), sceneId: 'open:prisoner' }) && !M.maskedActive({ ...rawNewGame('prisoner'), sceneId: 'ch1:end' }), 'v134: never on open scenes or the Chapter One end screen')
