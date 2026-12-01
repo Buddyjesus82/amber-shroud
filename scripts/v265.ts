@@ -242,7 +242,7 @@ const press = (s: GameState, id: string) => {
   ok(!/Citadel Approach/.test(look) && !/Not now/.test(look), `look at the Relay before capture does not promise Approach (${look})`)
   ok(row(relay, 'walk-trench') && row(relay, 'walk-siphon') && isChoiceOn(relay, row(relay, 'walk-trench')!.enable) && isChoiceOn(relay, row(relay, 'walk-siphon')!.enable), 'after the trail-runner\'s map, Walk to Trench and Siphon stay')
   const wagon = row(relay, 'walk-wagon')
-  ok(!!wagon && !isChoiceOn(relay, wagon.enable) && wagon.locked === 'Not now.', 'Walk to Approach stays locked until the Exit capture')
+  ok(!!wagon && !isChoiceOn(relay, wagon.enable) && wagon.sub === '1 Sap.' && wagon.locked === 'Not until you face them at the Exit.', 'Walk to Approach stays locked until the Exit capture')
   const opened = mid('ch3:relay', {}, { barrowMap: true, ch3Stripped: true })
   ok(/Citadel Approach/.test(compassLine(opened)) && isChoiceOn(opened, row(opened, 'walk-wagon')!.enable), `after capture, South names Approach and the walk is open (${compassLine(opened)})`)
   ok(WREN_NOPROMISE_SAY === '"I don\'t know your word," Wren says. "I sell the road, or a mark for the ribs. Nothing free."', 'Wren no longer promises a two-Scrap mark')

@@ -3,6 +3,9 @@ import { echoEntry } from './phase1Camps'
 import { gateCodeChoices, gateEntry } from './newPlaces'
 import type { Scene } from '../types'
 
+/** v269: approved by Jeramie (t1367u). Always shown; the fight is not heat-gated. */
+export const ORAM_MAP_FIGHT_SUB = 'The leash will be out. Showing it starts a fight.'
+
 export const thresholdScenes: Scene[] = [
   {
     id: 'thresh:court',
@@ -319,6 +322,7 @@ Oram is here more often than he is in the Court. He prefers the animals to the h
       {
         id: 'have-map',
         label: 'Show him his own map',
+        sub: ORAM_MAP_FIGHT_SUB,
         show: { item: 'oram_map' },
         effects: {
           flag: { hungerKnown: true, sybellaNamed: true, oramKnows: true },

@@ -60,6 +60,8 @@ export const SIFT_SPOTTED = "'Stock off the line!' Greg's crew comes through the
 export const RITE_HOLD = "'The Vessel takes this one.' The keeper bows. Hold."
 export const RITE_FAIL = 'The keeper does not bow. He looks at your cup, then at the lamps.'
 export const TOO_MANY_LAMPS = 'Too many lamps have turned your way tonight.'
+/** v269: approved by Jeramie (t1367u). On every door's Go on after the Spire Key. */
+export const CACHE_PATROL_SUB = 'A Seeker patrol is waiting.'
 export const STRAYS_THROW_OUT = "'Twice cast out. Once more and it's for keeps.'"
 export const TEST_FAIL = "It rings. 'Hollow. Like you.'"
 
@@ -782,11 +784,11 @@ The Spire Key. A Pre-Collapse Crystalline Resonance Tuning Rod. It forces the lo
     choices: [
       { id: 'key', label: 'Take the Key', tone: 'hunger', show: { flagUnset: 'spireKey' }, effects: { add: { spire_key: 1 }, flag: { spireKey: true }, heat: { seekers: 2, cartel: 2 }, flash: KEY_TAKEN } },
       { id: 'niche', label: 'Search the back of the niche', sub: 'Sap −1.', show: { flagUnset: 'fluidTaken' }, enable: { sapMin: 2 }, locked: SPARE_SAP_LOCK, effects: { sap: -1, add: { hydraulic_fluid: 1 }, flag: { fluidTaken: true }, flash: "Behind the rod, a sealed canister, cold and heavy, untouched since the old world fell. The label is gone. What's inside still sloshes." } },
-      { id: 'back', label: 'Go on', tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'prisoner' }] }, effects: { goto: 'ch2:p-drillrun' } },
-      { id: 'back', label: 'Go on', tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'vessel' }, { flagUnset: 'cupPassed' }] }, effects: { flag: { coverBlown: true }, goto: 'ch2:v-blown' } },
+      { id: 'back', label: 'Go on', sub: CACHE_PATROL_SUB, tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'prisoner' }] }, effects: { goto: 'ch2:p-drillrun' } },
+      { id: 'back', label: 'Go on', sub: CACHE_PATROL_SUB, tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'vessel' }, { flagUnset: 'cupPassed' }] }, effects: { flag: { coverBlown: true }, goto: 'ch2:v-blown' } },
       // v185: the cup test passed, the cover holds. The drills still come.
-      { id: 'back', label: 'Go on', tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'vessel' }, { flag: 'cupPassed' }] }, effects: { goto: 'ch2:v-blown' } },
-      { id: 'back', label: 'Go on', tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'outcast' }] }, effects: { goto: 'ch2:o-hounds' } },
+      { id: 'back', label: 'Go on', sub: CACHE_PATROL_SUB, tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'vessel' }, { flag: 'cupPassed' }] }, effects: { goto: 'ch2:v-blown' } },
+      { id: 'back', label: 'Go on', sub: CACHE_PATROL_SUB, tone: 'hunger', show: { all: [{ flag: 'spireKey' }, { door: 'outcast' }] }, effects: { goto: 'ch2:o-hounds' } },
     ],
   },
   {

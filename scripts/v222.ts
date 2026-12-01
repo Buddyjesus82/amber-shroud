@@ -69,7 +69,7 @@ ok(s.sceneId === 'ch3:relay' && canScavenge(s) && !visibleChoices(s).some((c) =>
 const drawn = drawnMap(s)!
 ok(drawn.nodes.some((n) => n.id === 'wagon') && !seenOf(s, 'barrow').has('wagon'), 'Citadel Approach is drawn before it can be reached')
 const toWagon = visibleChoices(s).find((c) => c.id === 'walk-wagon')
-ok(toWagon && !isChoiceOn(s, toWagon.enable) && toWagon.locked === ROAD_NOT_NOW, 'Walk to the Approach is not yet reachable')
+ok(toWagon && !isChoiceOn(s, toWagon.enable) && toWagon.sub === '1 Sap.' && toWagon.locked === 'Not until you face them at the Exit.', 'Walk to the Approach is not yet reachable')
 const blocked = travelTo(s, 'ch3:wagon')
 ok(blocked.sceneId === 'ch3:relay' && blocked.flash === ROAD_NOT_NOW && blocked.sap === s.sap, 'a map tap does not skip the capture')
 const forced = applyEffect(s, { sap: -1, goto: 'ch3:wagon' })

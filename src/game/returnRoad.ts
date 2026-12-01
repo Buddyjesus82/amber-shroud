@@ -335,6 +335,8 @@ const HOME_WORDS: Record<DoorId, string> = {
 export type RoadPhrase = 'maw' | 'home' | 'down'
 
 export const ROAD_NOT_NOW = 'Not now.'
+/** v269: approved by Jeramie (t1367u). Only the locked Walk to Citadel Approach (ch3:wagon). */
+export const WAGON_WALK_LOCK = 'Not until you face them at the Exit.'
 
 /**
  * A typed travel phrase, whether or not the road is open right now. After Chapter One only:

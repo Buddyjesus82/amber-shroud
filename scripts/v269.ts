@@ -2,9 +2,11 @@
 import { readFileSync } from 'node:fs'
 import { applyEffect, isChoiceOn, newGame, visibleChoices } from '../src/game/engine.ts'
 import { CAUSEWAY_PAID, CH3_FIGHT_HEALTH, CH3_FIGHT_RESULT } from '../src/game/content/luminspire.ts'
+import { ORAM_MAP_FIGHT_SUB } from '../src/game/content/threshold.ts'
+import { CACHE_PATROL_SUB } from '../src/game/content/intoTheMaw.ts'
 import { choicePills, equippedShell, equippedStrike } from '../src/game/kit.ts'
-import { ROAD_INTO_LOCK, ROAD_INTO_NEED } from '../src/game/returnRoad.ts'
-import type { GameState, ItemId } from '../src/game/types.ts'
+import { ROAD_INTO_LOCK, ROAD_INTO_NEED, ROAD_NOT_NOW, WAGON_WALK_LOCK } from '../src/game/returnRoad.ts'
+import type { DoorId, GameState, ItemId } from '../src/game/types.ts'
 
 let fails = 0
 let checks = 0
@@ -64,6 +66,48 @@ ok(!CAUSEWAY_PAID.includes('Marta') && !CAUSEWAY_PAID.includes('Pryce'), 'her na
     const s = at({ [id]: 1 })
     ok(isChoiceOn(s, pry(s).enable), `${id} opens the pry`)
   }
+}
+
+
+// ── 1. Oram map button always warns the fight (Jeramie, t1367u) ──
+ok(ORAM_MAP_FIGHT_SUB === 'The leash will be out. Showing it starts a fight.', 'Oram sub, word for word')
+{
+  const g = newGame('vessel')
+  ok((g.items.oram_map ?? 0) > 0, 'Vessel starts with Oram\'s map')
+  const s = { ...g, sceneId: 'thresh:oram', hubId: 'threshold', heat: { cartel: 0, seekers: 0, strays: 0 }, flags: { ...g.flags, noMasked: true } } as GameState
+  const c = row(s, 'have-map')!
+  ok(c.label === 'Show him his own map' && c.sub === ORAM_MAP_FIGHT_SUB && isChoiceOn(s, c.enable), 'the sub is on the button at Seeker Heat 0, with no extra condition')
+}
+
+// ── 2. Kallik\'s Cache Go on warns the Seeker Patrol ──
+ok(CACHE_PATROL_SUB === 'A Seeker patrol is waiting.', 'cache Go on sub, word for word')
+{
+  const g0 = newGame('prisoner')
+  for (const door of ['prisoner', 'outcast', 'vessel'] as DoorId[]) {
+    const extra = door === 'vessel' ? { cupPassed: true } : {}
+    const s = { ...g0, door, sceneId: 'ch2:cache', chapterId: 'into-the-maw', sap: 5, flags: { ...g0.flags, chapter1Done: true, ch2Started: true, spireKey: true, noMasked: true, ...extra } } as GameState
+    const ons = visibleChoices(s).filter((c) => c.id === 'back' && c.label === 'Go on')
+    ok(ons.length === 1 && ons[0].sub === CACHE_PATROL_SUB, `${door}: Go on after the Key has the patrol sub`)
+  }
+  const vesselBlind = { ...g0, door: 'vessel' as DoorId, sceneId: 'ch2:cache', chapterId: 'into-the-maw', sap: 5, flags: { ...g0.flags, chapter1Done: true, ch2Started: true, spireKey: true, noMasked: true } } as GameState
+  ok(row(vesselBlind, 'back')?.sub === CACHE_PATROL_SUB, 'Vessel with the cover still open also gets the sub')
+}
+
+// ── 5. Walk to Citadel Approach lock, only that row ──
+ok(WAGON_WALK_LOCK === 'Not until you face them at the Exit.', 'Approach lock, word for word')
+ok(ROAD_NOT_NOW === 'Not now.', 'other locks still use Not now.')
+{
+  const g = newGame('vessel')
+  const relay = {
+    ...g, sceneId: 'ch3:relay', hubId: 'barrow', chapterId: 'luminspire', sap: 5,
+    flags: { ...g.flags, chapter1Done: true, chapter2Done: true, ch3Started: true, barrowMap: true, ch3Stripped: false, noMasked: true },
+  } as GameState
+  const wagon = row(relay, 'walk-wagon')!
+  ok(wagon.label === 'Walk to Citadel Approach' && wagon.sub === '1 Sap.' && wagon.locked === WAGON_WALK_LOCK && !isChoiceOn(relay, wagon.enable), '1 Sap. plus the Exit lock, and the walk is off')
+  const trench = row(relay, 'walk-trench')!
+  ok(isChoiceOn(relay, trench.enable) && trench.locked !== WAGON_WALK_LOCK, 'the Trench walk is not given the Exit lock')
+  const opened = { ...relay, flags: { ...relay.flags, ch3Stripped: true } } as GameState
+  ok(isChoiceOn(opened, row(opened, 'walk-wagon')!.enable), 'after the capture the walk opens')
 }
 
 // ── 7. Toward the Approach comment and lock agree: Needs 6 ──
