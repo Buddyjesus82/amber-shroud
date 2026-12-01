@@ -306,7 +306,40 @@ export const HUB_MAPS: Record<string, HubMapDef> = {
       'ch4:slips': 'slips',
     },
   },
-  /** v233: Chapter 2, Prisoner route "Cartel Stock". Fogged until the shaft survey is taken. */
+  /** v268: the shared Red Maw Approach cluster, every door, before the door's descent sheet. */
+  ch2fore: {
+    hubId: 'ch2fore',
+    ready: true,
+    width: 100,
+    height: 140,
+    defaultNode: 'approach',
+    blurb: 'Walk only the roads the descent already allows.',
+    maw: { x: 50, y: 132, label: 'Deeper' },
+    nodes: [
+      { id: 'ditch', name: 'The Ditch-Runners', short: 'Ditch', sceneId: 'ch2:ditch', x: 78, y: 16, labelSide: 'below' },
+      { id: 'gully', name: 'The Decoy Gully', short: 'Gully', sceneId: 'ch2:gully', x: 18, y: 36, labelSide: 'below' },
+      { id: 'approach', name: 'Red Maw Approach', short: 'Approach', sceneId: 'ch2:approach', x: 50, y: 36, labelSide: 'below' },
+      { id: 'gate', name: 'The Main Gate', short: 'Gate', sceneId: 'ch2:greg-toll', x: 50, y: 70, labelSide: 'below' },
+      { id: 'tunnels', name: 'The Tunnels Below', short: 'Tunnels', sceneId: 'maw:tunnels', x: 50, y: 104, labelSide: 'below' },
+    ],
+    edges: [
+      { a: 'approach', b: 'gully', sap: 0 },
+      { a: 'approach', b: 'ditch', sap: 0 },
+      { a: 'approach', b: 'gate', sap: 0 },
+      { a: 'approach', b: 'tunnels', sap: 2 },
+    ],
+    sceneNode: {
+      'ch2:approach': 'approach',
+      'ch2:gully': 'gully',
+      'ch2:ditch': 'ditch',
+      'ch2:greg-toll': 'gate',
+      'maw:tunnels': 'tunnels',
+      'maw:bargain': 'tunnels',
+      'maw:mill': 'tunnels',
+      'maw:gullet': 'tunnels',
+    },
+  },
+    /** v233: Chapter 2, Prisoner route "Cartel Stock". Fogged until the shaft survey is taken. */
   ch2p: {
     hubId: 'ch2p',
     ready: true,

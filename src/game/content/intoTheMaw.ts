@@ -870,7 +870,8 @@ export function chapterTwoSummary(f: Record<string, unknown>, items: Record<stri
   const sybella = f.sybellaBargain ? 'bargain struck' : f.sybellaHunting ? 'hunting you' : f.metSybella ? 'met' : 'not met'
   const ossa = f.ossaRobbed ? 'robbed' : f.ossaAlly ? 'ally' : f.ossaMet || f.metOssa ? 'met' : 'not met'
   const pike = f.bayPikeTook ? 'took from his bay' : 'left alone'
-  const thalia = f.thaliaFavor ? 'favor taken' : f.thaliaCalledOff ? 'called off' : f.metThalia || f.thaliaBelieves || f.thaliaKnows ? 'met' : 'not met'
+  // v268: paying or refusing Thalia's Bargain also counts as met (v267 missed this drain path).
+  const thalia = f.thaliaFavor ? 'favor taken' : f.thaliaCalledOff ? 'called off' : f.metThalia || f.thaliaBelieves || f.thaliaKnows || f.hasBargainFlag || f.bargainRefused ? 'met' : 'not met'
   // v214: the row says Kaelen once his name is learned, the trader before.
   const kaelenLabel = kaelenNamed(f) ? 'Kaelen' : 'The trader'
   const kaelen = f.kaelenKnown || f.metKaelen ? 'met' : 'not met'

@@ -366,7 +366,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
       group: c.group,
       locked: !on,
       lockedNote: !on && shownText(state, c.locked) !== shownText(state, c.sub) ? shownText(state, c.locked) : undefined,
-      pills: effectPills(c.effects, state.heat),
+      pills: effectPills(c.effects, state.heat, state.items),
       onClick: () => {
         if (!on) return
         // v268: the End of Chapter Three card's Back to the title works like Chapter One's (the game is already saved).

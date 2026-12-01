@@ -8,9 +8,15 @@ import type { GameState, HubMapDef, HubMapEdge, HubMapNode } from './types'
 
 export { HUB_MAPS }
 
+/** Shared Approach ground (every door) before the door's own descent sheet. */
+const CH2_FORE_SCENES = new Set(['ch2:approach', 'ch2:gully', 'ch2:ditch', 'ch2:greg-toll', 'maw:tunnels', 'maw:bargain', 'maw:mill', 'maw:gullet'])
+
 /** Chapter 2 keeps hubId empty so the old roads stay shut. The sheet is chosen from the door and the scene. */
-export function chapterTwoHub(state: { door?: GameState['door']; sceneId?: string; chapterId?: string | null }): 'ch2p' | 'ch2o' | 'ch2v' | null {
+export function chapterTwoHub(state: { door?: GameState['door']; sceneId?: string; chapterId?: string | null; flags?: GameState['flags'] }): 'ch2p' | 'ch2o' | 'ch2v' | 'ch2fore' | null {
   const id = state.sceneId ?? ''
+  const onFore = CH2_FORE_SCENES.has(id) && (state.chapterId === 'into-the-maw' || id.startsWith('ch2:') || !!state.flags?.tunnelsFromCh2)
+  // The Tunnels side trip from the Chapter 2 Approach stays on the Approach sheet. Other Maw ground is a mid-chapter return.
+  if ((id === 'maw:tunnels' || id === 'maw:bargain' || id === 'maw:mill' || id === 'maw:gullet') && onFore && !state.flags?.returnAt) return 'ch2fore'
   // Mid-chapter return: Maw, home camps, and a passing trader use those sheets, not the Chapter 2 map.
   if (
     id.startsWith('maw:') ||
@@ -25,6 +31,7 @@ export function chapterTwoHub(state: { door?: GameState['door']; sceneId?: strin
   }
   const inCh2 = state.chapterId === 'into-the-maw' || id.startsWith('ch2:')
   if (!inCh2 || id === 'ch2:gate' || id === 'ch2:stub') return null
+  if (onFore) return 'ch2fore'
   if (id.startsWith('ch2:p-')) return 'ch2p'
   if (id.startsWith('ch2:o-')) return 'ch2o'
   if (id.startsWith('ch2:v-')) return 'ch2v'

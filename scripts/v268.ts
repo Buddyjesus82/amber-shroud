@@ -8,12 +8,21 @@
  *      the phone-size check is the Playwright audit in /workspace/drafts/v268).
  *   5. Walk rows and Chapter One / Red Maw map travel stay open at the last Sap (locks in current behaviour).
  *   6. The End of Chapter Three card between the Ossuary fork and Chapter 4 (new lines flagged for approval).
+ *   7. Chapter 2 last-Sap rescue stays on Approach Dry and returns to the Ch2 Approach, every door.
+ *   8. The Tunnels descent goes into that door's Chapter 2 Maw route. Approach / Gully / ditch / Tunnels / Bargain have a Map.
+ *   9. Paying Thalia's Bargain counts as meeting her on the Chapter Two card. Bait the Hollows shows a cost tag.
+ *  10. Rim "Walk back down" is open at Sap 5 with no Drop in the bag.
  *   npx tsx scripts/v268.ts
  */
 import { readFileSync } from 'node:fs'
 import { applyEffect, bodyOf, chapterTwoFromCode, isChoiceOn, newGame, travelTo, visibleChoices } from '../src/game/engine.ts'
 import { getScene } from '../src/game/content/index.ts'
-import { chapterTwoSummary } from '../src/game/content/intoTheMaw.ts'
+import { currentNode, hubMapOf, showMapButton } from '../src/game/map.ts'
+import { effectPills } from '../src/game/kit.ts'
+import { HUNGER_BLOCKED } from '../src/game/hunger.ts'
+import { CH2_STARTS, chapterTwoSummary } from '../src/game/content/intoTheMaw.ts'
+import { shownText } from '../src/game/roads.ts'
+import { ROAD_RIM_DOWN_LOCK, ROAD_RIM_DOWN_NEED, roadDown } from '../src/game/returnRoad.ts'
 import { chapterThreeSummary } from '../src/game/content/luminspire.ts'
 import { CH3_END, CH3_END_CONTINUE_SUB, CH3_END_HEAD, CH3_END_THRESHOLD, CH3_END_TITLE } from '../src/game/content/ch3EndLines.ts'
 import * as M from '../src/game/masked.ts'
@@ -26,7 +35,19 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 const row = (s: GameState, id: string) => visibleChoices(s).find((c) => c.id === id)
+const press = (s: GameState, id: string) => {
+  const c = row(s, id)
+  if (!c) throw new Error(`missing row ${id} on ${s.sceneId}`)
+  return applyEffect(s, c.effects)
+}
 const DOORS: DoorId[] = ['prisoner', 'outcast', 'vessel']
+
+function afterChapterOne(door: DoorId, sap = 4): GameState {
+  const g = newGame(door)
+  const items = { ...g.items }
+  delete items.vial_drop
+  return applyEffect({ ...g, sceneId: 'ch1:end', sap, items, flash: undefined }, { goto: 'ch2:approach' })
+}
 const seen = (s: GameState) => Number(s.flags.maskedSeen ?? 0)
 const HOME_SCENE: Record<DoorId, string> = { prisoner: 'camp:yard', outcast: 'spine:ridge', vessel: 'thresh:cell' }
 const home = (door: DoorId) => ({ sceneId: HOME_SCENE[door], hubId: getScene(HOME_SCENE[door]).hubId ?? null })
@@ -229,6 +250,181 @@ for (const [door, id] of [['prisoner', 'ch2:p-sift'], ['vessel', 'ch2:v-bleed'],
   ok(chapterThreeSummary({ wrenPromise: true, causewayCrossed: true }, { spire_key: 1 }).includes("The lockbox: Wren's Deal") && chapterThreeSummary({ causewayCrossed: true }, { spire_key: 1 }).includes('Marta Pryce: slipped past') && chapterThreeSummary({}, { spire_key: 1 }).includes('Spire Key: kept'), 'existing wording reused')
   ok(readFileSync('src/components/PlayScreen.tsx', 'utf8').includes("scene.id === 'ch3:end') && c.id === 'title'"), 'Back to the title on the card goes to the title screen')
   ok(!M.maskedActive({ ...newGame('vessel'), sceneId: CH3_END, flags: { chapter1Done: true, chapter3Done: true } } as GameState), 'no sighting on the end card')
+}
+
+// ── Repro: Outcast, End of Chapter One → Continue, Sap 4 Hands 3, Tunnels then Back to the Rim ──
+{
+  let s = afterChapterOne('outcast', 4)
+  ok(s.sceneId === 'ch2:approach' && s.flags.ch2Started && s.chapterId === 'into-the-maw' && s.hubId == null, `Continue lands on the Ch2 Approach (${s.sceneId}, hub ${s.hubId}, ch ${s.chapterId})`)
+  ok(s.sap === 4 && s.hands === 3, `Sap 4 Hands 3 at the Approach (sap ${s.sap} hands ${s.hands})`)
+  s = press(s, 'tunnels')
+  ok(s.sceneId === 'maw:tunnels' && s.sap === 2 && s.flags.tunnelsFromCh2, `Tunnels Below costs 2 Sap (${s.sceneId}, sap ${s.sap})`)
+  const back = row(s, 'approach')
+  ok(!!back && back.label === 'Back to the Rim' && back.effects.sap === -2 && back.effects.goto === 'ch2:approach', 'Back to the Rim is the Ch2 return')
+  const dry = applyEffect(s, back!.effects)
+  ok(dry.hands === 2, `the rescue costs a Hand (hands ${dry.hands})`)
+  ok(dry.sceneId === 'crisis:maw', `lands on Approach Dry, not a Ch1 hub (${dry.sceneId})`)
+  ok(dry.sceneId !== 'crisis:spine' && dry.sceneId !== 'crisis:spine-again' && dry.hubId !== 'spine', 'does not yank an Outcast to Noon Spine')
+  ok(/You go down on the Rim/.test(bodyOf(dry)) && /Some Stray poured it/.test(bodyOf(dry)), 'existing Outcast Approach Dry line shows')
+  const up = row(dry, 'up')
+  ok(!!up, 'Get up. Stay hunted.')
+  const stood = applyEffect(dry, up!.effects)
+  ok(stood.sceneId === 'ch2:approach' && stood.chapterId === 'into-the-maw' && stood.hubId == null, `Get up stays in Chapter 2 at the Approach (${stood.sceneId}, ${stood.chapterId}, hub ${stood.hubId})`)
+  ok(stood.sap > 0 && stood.hands === 2, `up and still holding the remaining Hands (sap ${stood.sap})`)
+}
+
+// ── The same last-Sap walk hits every door, not just the Outcast ──
+{
+  const expectBody: Record<DoorId, RegExp> = {
+    outcast: /Some Stray poured it/,
+    prisoner: /Hound-handler/,
+    vessel: /Sybella's shadow/,
+  }
+  for (const door of DOORS) {
+    let s = afterChapterOne(door, 4)
+    s = press(s, 'tunnels')
+    const dry = press(s, 'approach')
+    ok(dry.sceneId === 'crisis:maw' && dry.hands === 2, `${door}: Approach Dry, a Hand spent (${dry.sceneId}, hands ${dry.hands})`)
+    ok(!['crisis:spine', 'crisis:spine-again', 'crisis:camp', 'crisis:camp-alone', 'crisis:thresh'].includes(dry.sceneId), `${door}: not a Chapter 1 door crisis`)
+    ok(expectBody[door].test(bodyOf(dry)), `${door}: existing Approach Dry line`)
+    const up = row(dry, 'up') ?? row(dry, 'up-vessel')
+    ok(!!up, `${door}: Get up is on the card`)
+    if (!up) continue
+    const stood = applyEffect(dry, up.effects)
+    ok(stood.sceneId === 'ch2:approach' && stood.chapterId === 'into-the-maw', `${door}: Get up returns to the Ch2 Approach (${stood.sceneId})`)
+  }
+}
+
+
+// ── Ch2 Tunnels descent goes into that door's Maw route, not back to the Approach ──
+{
+  const label: Record<DoorId, string> = {
+    prisoner: 'The Gullet Descent',
+    outcast: 'The Bone Wash Descent',
+    vessel: "The Pilgrim's Scar Descent",
+  }
+  for (const door of DOORS) {
+    const s = press(afterChapterOne(door, 6), 'tunnels')
+    const rowG = row(s, 'gullet')
+    ok(!!rowG && shownText(s, rowG!.label) === label[door], `${door}: the descent is labeled ${label[door]}`)
+    const drop = press(press(s, 'gullet'), 'on-ch2')
+    ok(drop.sceneId === CH2_STARTS[door] && drop.chapterId === 'into-the-maw', `${door}: Go on lands on ${CH2_STARTS[door]} (${drop.sceneId})`)
+    ok(drop.sceneId !== 'ch2:approach' && drop.hubId !== 'spine' && !String(drop.sceneId).startsWith('crisis:'), `${door}: not a loop to the Approach or a Ch1 hub`)
+  }
+}
+
+// ── Chapter 1 Spine collapse is unchanged ──
+{
+  const g = newGame('outcast')
+  const dry = applyEffect({ ...g, sceneId: 'spine:ridge', hubId: 'spine', sap: 1 }, { sap: -1, goto: 'spine:well' })
+  ok(dry.sceneId === 'crisis:spine', `Ch1 Spine still opens Noon Takes Its Cut (${dry.sceneId})`)
+}
+
+// ── Shattered Spine does not lead back to the Maw or Chapter 2 ──
+{
+  const s = { ...newGame('outcast'), sceneId: 'spine:shattered', hubId: 'spine', flags: { ...newGame('outcast').flags, chapter1Done: true, ch2Started: true } }
+  const exits = visibleChoices(s as GameState).map((c) => c.effects.goto)
+  ok(exits.every((g) => g !== 'maw:rim' && g !== 'ch2:approach' && g !== 'ch1:leave'), `Shattered Spine stays on the Spine (${exits})`)
+}
+
+// ── After Chapter One, the Spine's Gullet walk is not a way back (hidden, and blocked if forced) ──
+{
+  const g = newGame('outcast')
+  const spine = { ...g, sceneId: 'spine:ridge', hubId: 'spine', flags: { ...g.flags, chapter1Done: true, ch2Started: true, hungerKnown: true } } as GameState
+  ok(!visibleChoices(spine).some((c) => c.effects.startChapter || /Gullet/.test(c.label)), 'no Gullet / Cache-Run escape remains on the Spine after Chapter One')
+  const raw = (getScene('spine:ridge').choices ?? []).find((c) => c.id === 'hunger')
+  ok(!!raw, 'the authored Gullet walk is still on the scene')
+  const go = applyEffect(spine, raw!.effects)
+  ok(go.sceneId === 'spine:ridge' && go.flash === HUNGER_BLOCKED, `forcing it stays on the Spine: "${go.flash}"`)
+}
+
+// ── Approach, Decoy Gully, and the ditch camp have named Map nodes ──
+{
+  for (const id of ['ch2:approach', 'ch2:gully', 'ch2:ditch'] as const) {
+    const s = { ...afterChapterOne('outcast', 4), sceneId: id } as GameState
+    const map = hubMapOf(s)
+    const node = currentNode(s)
+    ok(!!map && showMapButton(s), `${id}: Map is on`)
+    ok(!!node?.name && node.name !== 'an unnamed scrap of ground', `${id}: named node (${node?.name})`)
+  }
+}
+
+
+// ── Tunnels Below and Thalia's Bargain, taken from the Ch2 Approach, keep a Map button ──
+{
+  const s = press(afterChapterOne('outcast', 4), 'tunnels')
+  ok(showMapButton(s), 'Map button is present in The Tunnels Below')
+  const node = currentNode(s)
+  ok(!!hubMapOf(s) && !!node?.name, `Tunnels is a named node (${node?.name})`)
+  const barg = press(s, 'drain')
+  ok(barg.sceneId === 'maw:bargain', 'drain lands on Thalia\'s Bargain')
+  ok(showMapButton(barg), "Map button is present at Thalia's Bargain")
+  ok(!!currentNode(barg)?.name, `Bargain still has a named node (${currentNode(barg)?.name})`)
+}
+
+// ── v268: paying Thalia's Bargain counts as meeting her on the Ch2 end card ──
+{
+  ok(chapterTwoSummary({ hasBargainFlag: true }, {}).includes('Thalia: met'), 'hasBargainFlag reads Thalia: met')
+  ok(chapterTwoSummary({ bargainRefused: true }, {}).includes('Thalia: met'), 'refusing the Bargain still reads Thalia: met')
+  ok(chapterTwoSummary({ hasBargainFlag: true, thaliaFavor: true }, {}).includes('Thalia: favor taken'), 'owing a favor still reads favor taken')
+  ok(chapterTwoSummary({}, {}).includes('The trader: not met'), 'the trader stays not met until Kaelen is met')
+  const g = afterChapterOne('prisoner', 6)
+  const rich = { ...g, items: { ...g.items, scrap: 6 } } as GameState
+  const paid = press(press(press(rich, 'tunnels'), 'drain'), 'pay')
+  ok(!!paid.flags.hasBargainFlag && !!paid.flags.metThalia, 'Pay her cut sets the Bargain flag and metThalia')
+  const card = chapterTwoSummary(paid.flags, paid.items)
+  ok(card.includes('Thalia: met'), `Ch2 end card after paying her cut: Thalia is met`)
+  ok(card.includes('The trader: not met'), 'this drain path does not meet Kaelen, so the trader stays not met')
+}
+
+// ── Sybella's Bait the Hollows row shows a cost tag for what the sand would keep ──
+{
+  const g = newGame('outcast')
+  const s = { ...g, sceneId: 'ch1:sybella', items: { ...g.items, rusted_dagger: 1, wrench: 1 } } as GameState
+  const bait = (getScene('ch1:sybella').choices ?? []).find((c) => c.id === 'hollow')
+  ok(!!bait && bait.label === 'Bait the Hollows', 'Bait the Hollows row exists')
+  const pills = effectPills(bait!.effects, s.heat, s.items)
+  ok(pills.some((p) => p.kind === 'item' && /−/.test(p.text)), `Bait the Hollows shows a cost tag (${pills.map((p) => p.text).join('|') || 'none'})`)
+}
+
+
+
+// ── Rim "Walk back down" is open at Sap 5 (ROAD_RIM_DOWN_NEED), with no Drop in the bag ──
+{
+  const g = newGame('prisoner')
+  const items = { ...g.items }
+  delete items.vial_drop
+  const s = {
+    ...g,
+    sceneId: 'maw:rim',
+    hubId: 'redmaw',
+    chapterId: 'luminspire',
+    sap: ROAD_RIM_DOWN_NEED,
+    items,
+    flags: {
+      ...g.flags,
+      chapter1Done: true,
+      chapter1EndSeen: true,
+      chapter2Done: true,
+      chapter2Unlocked: true,
+      ch2Started: true,
+      ch3Started: true,
+      ch3Out: true,
+      ch3Stripped: true,
+      chapter3Done: true,
+      returnAt: 'ch4:choke',
+      returnChapter: 'luminspire',
+      returnHub: 'deepcuts',
+      rimRoadSeen: true,
+      noMasked: true,
+    },
+  } as GameState
+  const down = roadDown(s) ?? row(s, 'road-down')
+  ok(!!down && down.label === 'Walk back down', 'Rim mid-return offers Walk back down')
+  ok(ROAD_RIM_DOWN_NEED === 5 && down!.locked === ROAD_RIM_DOWN_LOCK, `Needs: ${ROAD_RIM_DOWN_NEED} Sap`)
+  ok(isChoiceOn(s, down!.enable), 'Walk back down is open at Sap 5 with no Drop')
+  const short = { ...s, sap: ROAD_RIM_DOWN_NEED - 1 } as GameState
+  ok(!isChoiceOn(short, (roadDown(short) ?? down)!.enable), 'Walk back down stays locked at Sap 4')
 }
 
 if (fails) { console.log(`v268: ${fails} of ${checks} checks failed`); process.exit(1) }

@@ -90,7 +90,7 @@ function titleFor(state: GameState, map: HubMapDef) {
   if (map.hubId === 'camp04') return 'Ironwood Camp-04'
   if (map.hubId === 'spine') return 'Bleached Spine'
   if (map.hubId === 'threshold') return 'Outer Threshold'
-  if (map.hubId === 'redmaw') return 'Red Maw Approach'
+  if (map.hubId === 'redmaw' || map.hubId === 'ch2fore') return 'Red Maw Approach'
   if (map.hubId === 'barrow') return 'Barrow Trails'
   if (map.hubId === 'deepcuts') return CH4_MAP_TITLE
   if (map.hubId === 'ch2p') return 'Prisoner: Cartel Stock'

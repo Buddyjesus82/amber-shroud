@@ -230,7 +230,7 @@ export const newPlaceScenes: Scene[] = [
         label: 'Pay her cut',
         sub: '6 Scrap. She takes it without counting.',
         show: { all: [{ flagUnset: 'hasBargainFlag' }, { flagUnset: 'bargainRefused' }, { any: [{ itemMin: ['scrap', 6] }, { itemMin: ['glints', 3] }] }] },
-        effects: { pay: { glints: 3, scrap: 6 }, flag: { hasBargainFlag: true } },
+        effects: { pay: { glints: 3, scrap: 6 }, flag: { hasBargainFlag: true, metThalia: true } },
       },
       {
         id: 'favor',
@@ -238,14 +238,14 @@ export const newPlaceScenes: Scene[] = [
         sub: 'Seeker Heat +3. You are compromised.',
         tone: 'danger',
         show: { all: [{ flagUnset: 'hasBargainFlag' }, { flagUnset: 'bargainRefused' }] },
-        effects: { heat: { seekers: 3 }, flag: { hasBargainFlag: true, thaliaFavor: true } },
+        effects: { heat: { seekers: 3 }, flag: { hasBargainFlag: true, thaliaFavor: true, metThalia: true } },
       },
       {
         id: 'refuse',
         label: 'Refuse',
         tone: 'danger',
         show: { all: [{ flagUnset: 'hasBargainFlag' }, { flagUnset: 'bargainRefused' }] },
-        effects: { heat: { seekers: 2 }, flag: { bargainRefused: true }, ambush: { kind: 'thaliaguard', line: THALIA_GUARD_LINE } },
+        effects: { heat: { seekers: 2 }, flag: { bargainRefused: true, metThalia: true }, ambush: { kind: 'thaliaguard', line: THALIA_GUARD_LINE } },
       },
       { id: 'mill', label: 'The Mill Line', sub: 'Her code. No Sap.', show: { flag: 'hasBargainFlag' }, effects: { goto: 'maw:mill' } },
       back('maw:tunnels'),
@@ -269,7 +269,10 @@ export const newPlaceScenes: Scene[] = [
     body: 'The Gullet Descent. Straight down, straight into Red Maw from the northwest. It takes its toll.',
     choices: [
       { id: 'on', label: 'Go on', show: { not: inCh2 }, effects: { goto: 'maw:rim' } },
-      { id: 'on-ch2', label: 'Go on', show: inCh2, effects: { goto: 'ch2:approach' } },
+      // v268: in Chapter 2 the descent goes into that door's Maw route, not back to the Approach.
+      { id: 'on-ch2', label: 'Go on', show: { all: [inCh2, { door: 'prisoner' }] }, effects: { goto: 'ch2:p-jaws' } },
+      { id: 'on-ch2', label: 'Go on', show: { all: [inCh2, { door: 'outcast' }] }, effects: { goto: 'ch2:o-wash' } },
+      { id: 'on-ch2', label: 'Go on', show: { all: [inCh2, { door: 'vessel' }] }, effects: { goto: 'ch2:v-scar' } },
     ],
   },
   {
