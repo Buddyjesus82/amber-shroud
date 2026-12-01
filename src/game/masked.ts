@@ -72,6 +72,9 @@ const MASKED_QUIET_EXTRA = new Set(['camp:bay', 'thresh:guard', 'thresh:court-gu
  * Greg's horn tolls, his back-gate deal and his bounty fire, the Sifter Hermit, the survivor, the command tent (Wren's Deal),
  * Marta's toll hut, Harlan Craw's toll, and Wren's Watch.
  */
+/** v267: the Vessel's Crucible escape, between "Get up" and the Court. No random sighting arriving at or leaving these. */
+export const OPENING_SCENES = new Set(['thresh:crucible-rig', 'thresh:stairs', 'thresh:crucible-stairs', 'thresh:court-guard'])
+
 const MASKED_QUIET_LATE = new Set(['ch2:p-jaws', 'ch2:v-scar', 'ch2:greg-toll', 'ch2:v-greg', 'ch2:o-bounty', 'ch2:o-hermit', 'ch2:survivor', 'ch3:tent', 'ch3:rustvein', 'ch4:toll', 'ch4:wren'])
 /** v264: flow cards he never lands on: the Chapter Two title card, the Bleached Heart lead-in to its end card, and the capture cut into Chapter Three. */
 export const MASKED_FLOW_SCENES: ReadonlySet<string> = new Set(['ch2:gate', 'ch2:heart', 'ch3:capture', 'ch3:wagon'])
@@ -187,7 +190,8 @@ export function maskedChoices(fightFx: Choice['effects'], state?: Pick<GameState
     return [{ ...wait, effects: { still: true, unsetFlag: clear, flag: { maskedRevealed: true }, flash: `${LIFT_LINE}\n\n${FACE_LINE}\n\n${SPIRE_SAID}` } }]
   }
   // v266: Chapter 4, "Not yet". Waiting, his hand goes to the mask's edge and stops.
-  if (beat === 'notyet') wait.effects = { ...wait.effects, flash: `${HAND_LINE}\n\n${NOT_YET}` }
+  // v267: Wait-only, like the Spire, so every run gets the hand and "Not yet." (Jeramie, t1349u). Random blocks keep all three rows.
+  if (beat === 'notyet') return [{ ...wait, effects: { ...wait.effects, flash: `${HAND_LINE}\n\n${NOT_YET}` } }]
   // v266: Chapter 2, "He fights like you". The fight copies your Strike and Shell.
   const mirror = beat === 'mirror' ? { flag: { ...(fightFx.flag ?? {}), maskedMirror: true } } : {}
   return [
@@ -292,6 +296,10 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
   const beat = setPiece(state, next, fx)
   if (beat) return beat
   if (!maskedActive(next) || maskedQuietScene(state.sceneId)) return next
+  // v267: never on the first scene after the opening's "Get up" (Jeramie, t1349u), so his first look is not handed to
+  // every run at the same spot. The Vessel's first scene is the Crucible escape (the rig, the stairs, Thalia at the top,
+  // the dais guard): the whole run of it counts as one scene. Prisoner (Holding Pens) and Outcast (Noon Spine): the arrival.
+  if (state.sceneId.startsWith('open:') || OPENING_SCENES.has(state.sceneId) || OPENING_SCENES.has(next.sceneId)) return next
   // The road between a home camp and the Maw is a transition: he stays out of it.
   if (fx.homeRoad) return next
   const steps = Number(next.flags.sceneSteps ?? 0)

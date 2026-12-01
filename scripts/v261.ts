@@ -5,7 +5,7 @@ import { INTRO_CARDS, INTRO_HOLD_MS, INTRO_TEXT_IN_MS, introCardMs, introReadMs 
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v266'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v266'"), 'build v261')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v267'"), 'build v261')
 
 const play = readFileSync('src/components/PlayScreen.tsx', 'utf8')
 ok(play.includes('const wasHeld = useRef(false)') && play.includes('const leftHold = wasHeld.current') && play.includes('if (leftHold || scrolledScene.current !== state.sceneId)'), 'Continue after a held result resets the story to the top')

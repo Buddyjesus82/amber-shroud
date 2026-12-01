@@ -2822,6 +2822,9 @@ function visibleChoicesRaw(state: GameState): Choice[] {
   return withOssuaryRoad(state, [...barrowRows(state), ...bag, ...maskedPickup(state), ...maskedMarkRow(state), ...withRest(state, withKaelenPass(state, [...hymnSapLocks(state, mawToll(state, rows)), ...jobWalkRows(state), ...sideQuestWalkRows(state), ...heatReliefRows(state), ...campWalkRows(state, rows)]))])
 }
 
+/** v265/v267: Barrow scenes that keep their adjacent Walk rows after the trail-runner's map unfogs the sheet. */
+export const RELAY_STRETCH = ['ch3:capture', 'ch3:trench', 'ch3:relay', 'ch3:siphon', 'ch3:wagon', 'ch3:supply', 'ch3:tent', 'ch3:crosshaven']
+
 /** Camp-04 before the Overlook map: every map road is also a button, so the blank scrap never gates movement.
  * v219: the Spine and the Threshold too (their scraps stay blank until walked). Roads out of the hub stay on their own buttons. */
 function campWalkRows(state: GameState, rows: Choice[]): Choice[] {
@@ -2835,8 +2838,9 @@ function campWalkRows(state: GameState, rows: Choice[]): Choice[] {
   // v265: taking the trail-runner's map unfogs the Barrow sheet and used to drop every auto Walk row
   // in the Relay stretch (Capture / Trench / Relay / Siphon). Adjacent walks stay, same as while the
   // scrap is still drawing. Later Barrow ground keeps its authored buttons only (Causeway, Ossuary).
-  const trailAfterMap =
-    state.hubId === 'barrow' && ['ch3:capture', 'ch3:trench', 'ch3:relay', 'ch3:siphon'].includes(state.sceneId)
+  // v267: the whole Relay stretch, down to Crosshaven: the Citadel Approach, the Supply Wagon, the Command Tent and the Fringe
+  // lost their Walk rows the same way (the Approach was left with only Look around).
+  const trailAfterMap = state.hubId === 'barrow' && RELAY_STRETCH.includes(state.sceneId)
   if (!map || (!fogged(state) && !trailAfterMap)) return []
   const here = map.sceneNode[state.sceneId] ?? map.nodes.find((n) => n.sceneId === state.sceneId)?.id
   if (!here) return []

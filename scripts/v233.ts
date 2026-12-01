@@ -11,7 +11,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v266'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v266'"), 'build v233')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v267'"), 'build v233')
 
 const PICKS = [
   {

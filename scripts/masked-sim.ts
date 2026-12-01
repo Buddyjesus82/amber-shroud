@@ -38,6 +38,8 @@ function actions(s: GameState): Act[] {
 
 type Tally = { arrivals: number; sights: number; beats?: number; kinds: Record<string, number> }
 const finished: Record<string, number> = {}
+const firstSeen: Record<string, string> = {}
+let runNo = 0
 function walk(key: string, start: GameState, done: (s: GameState) => boolean, cap: number, tally: Record<number, Tally>): void {
   let s = start
   const seen = new Set<string>([s.sceneId])
@@ -57,6 +59,8 @@ function walk(key: string, start: GameState, done: (s: GameState) => boolean, ca
     const d = Number(next.flags.maskedSeen ?? 0) - Number(s.flags.maskedSeen ?? 0)
     if (d > 0) {
       const k = String(next.flags.maskedLog ?? '').slice(-1)
+      // v267: what he shows first in Chapter One, per door (the road beat should be first).
+      if (key.endsWith('ch1') && !firstSeen[key + '#' + runNo]) { firstSeen[key + '#' + runNo] = `${k}@${s.sceneId}` }
       // v266: the guaranteed set-piece beats ('b') are counted on their own line, not in his random walk.
       if (k === 'b') t.beats = (t.beats ?? 0) + d
       else t.sights += d
@@ -82,6 +86,7 @@ const per: Record<string, Record<number, Tally>> = {}
 for (const door of DOORS) {
   const t: Record<number, Tally> = (per[door] = {})
   for (let r = 0; r < RUNS; r++) {
+    runNo = r
     walk(`${door} ch1`, newGame(door), (s) => !!s.flags.chapter1Done, 260, t)
     // v266: each later chapter starts with the earlier chapters' set-piece beats spent, as in a real run.
     walk(`${door} ch2`, (() => { const g = chapterTwoFromCode(door); return { ...g, flags: { ...g.flags, maskedSet1: true } } })(), (s) => !!s.flags.chapter2Done || s.sceneId === 'ch2:end', 220, t)
@@ -105,3 +110,13 @@ row('all', all, RUNS * DOORS.length)
 console.log(`beats     ${[1, 2, 3, 4].map((c) => `Ch${c} ${((all[c]?.beats ?? 0) / (RUNS * DOORS.length)).toFixed(2)}`).join(' | ')} (set-pieces, on top of the random walk)`)
 console.log('kinds (g glimpse, s sign, d drop, t threat/block, o toll, i interrupt, b set-piece beat):', JSON.stringify([1, 2, 3, 4].map((c) => all[c]?.kinds ?? {})))
 console.log('chapters finished by the walker (of', RUNS, 'each):', JSON.stringify(finished))
+
+// v267: Chapter One's first appearance, per door: the road beat ('b'), or something else first (and where).
+for (const door of DOORS) {
+  const firsts = Object.entries(firstSeen).filter(([k]) => k.startsWith(`${door} ch1#`)).map(([, v]) => v)
+  const road = firsts.filter((v) => v.startsWith('b@')).length
+  const from: Record<string, number> = {}
+  for (const v of firsts) if (!v.startsWith('b@')) from[v] = (from[v] ?? 0) + 1
+  const top = Object.entries(from).sort((a, b) => b[1] - a[1]).slice(0, 4).map(([k, n]) => `${k} x${n}`).join(', ')
+  console.log(`first-ch1 ${door.padEnd(8)} road beat first ${road}/${firsts.length}${top ? ` | else: ${top}` : ''}`)
+}

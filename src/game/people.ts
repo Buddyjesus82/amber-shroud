@@ -394,7 +394,14 @@ export function matchPersonQuery(text: string, state?: GameState): Person | 'ask
   return null
 }
 
+/**
+ * v267: people the End of Chapter Two summary lists who are not in PEOPLE. Walking off their scene counts as meeting them,
+ * the same rule as everyone in PEOPLE, so a visit with no deal struck no longer reads "not met".
+ */
+const SUMMARY_MET: Record<string, string> = { 'ch2:p-bays': 'metMurch', 'ch2:v-murch': 'metMurch', 'ch2:o-strays': 'metMurch', 'ch2:ditch': 'metKip' }
+
 export function markMetOnLeave(fromScene: string, _toScene: string, flags: GameState['flags']): GameState['flags'] {
+  if (SUMMARY_MET[fromScene] && !flags[SUMMARY_MET[fromScene]]) flags = { ...flags, [SUMMARY_MET[fromScene]]: true }
   const from = personAtScene(fromScene)
   if (!from) return flags
   return { ...flags, [from.metFlag]: true }

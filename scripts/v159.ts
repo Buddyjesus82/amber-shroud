@@ -10,7 +10,7 @@ import type { DoorId, GameState } from '../src/game/types.ts'
 
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
-ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v266'"), 'SW cache v159')
+ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v267'"), 'SW cache v159')
 const GLIMPSES = [MASKED_GLIMPSE_LINE, ...MASKED_GLIMPSE_LINES_EXTRA]
 const hasGlimpse = (f: string | undefined) => !!f && GLIMPSES.some((l) => f.includes(l))
 
@@ -62,7 +62,8 @@ for (const door of ['prisoner', 'outcast', 'vessel'] as DoorId[]) {
 }
 {
   const o = applyEffect(newGame('outcast'), visibleChoices(newGame('outcast')).find((c) => c.id === 'stand')!.effects)
-  ok(o.sceneId === 'spine:ridge' && o.flags.maskedSeen === 1 && o.flags.maskedLog === 'g' && hasGlimpse(o.flash), 'Outcast opens on the ridge with a glimpse, not the block')
+  // v267 (Jeramie, t1349u): the first scene after "Get up" has no sighting at all; the road beat comes first.
+  ok(o.sceneId === 'spine:ridge' && !o.flags.maskedSeen && !o.flags.maskedHere && !hasGlimpse(o.flash), 'Outcast opens on the ridge with no sighting (v267)')
   ok(!o.flags.maskedHere && !o.flags.encounterHere, 'Outcast: no block, no fight on the ridge')
 }
 {

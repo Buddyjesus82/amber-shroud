@@ -31,7 +31,7 @@ const beatLanded = (s: GameState, n: GameState) => Number(n.flags.maskedSeen ?? 
 const same = (a: GameState, b: GameState) => JSON.stringify(a.heat) === JSON.stringify(b.heat)
 
 // ── 0. The lines and the art ──
-ok(readFileSync('src/version.ts', 'utf8').includes("'v266'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v266'"), 'build v266')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v267'"), 'build v266')
 // Jeramie approved all seven set-piece lines as written (t1346u): they ship word for word.
 const APPROVED: [string, string][] = [
   [M.MARK_ROW.label, 'Climb to where he stood'],
@@ -261,16 +261,16 @@ for (const door of DOORS) {
       ok(beatLanded(s, n) && !!n.flags.maskedSet4 && !!n.flags.maskedHere && n.flags.maskedBeat === 'notyet', `${door} t${t}: he blocks ${to}`)
       ok(same(n, s), `${door}: no Heat`)
       const rows = visibleChoices(n)
-      ok(rows.map((r) => r.id).join() === 'masked-strike,masked-chase,masked-wait', `${door}: the three rows`)
-      const w = take(n, rows[2])
+      // v267: Jeramie made this block Wait-only (t1349u), like the Spire.
+      ok(rows.map((r) => r.id).join() === 'masked-wait' && isChoiceOn(n, rows[0].enable), `${door}: Wait is the only row`)
+      const w = take(n, rows[0])
       ok(w.flash === `${M.HAND_LINE}\n\n${M.NOT_YET}`, `${door}: Wait, the hand stops at the mask's edge, then "Not yet."`)
       ok(cover(w) === 'masked_hand' && !w.flags.maskedHere && visibleChoices(w).length > 0, `${door}: the hand cover; the block clears`)
       // Whichever comes first: the other one is clean.
       const other = go(at({ ...w, sceneId: thenFrom } as GameState, t + 10), then)
       ok(other.flags.maskedBeat !== 'notyet', `${door}: ${then} after ${to} has no second "Not yet"`)
-      // Strike still breaks off (not a mirror fight).
-      const f = take(n, rows[0])
-      ok(!f.flags.maskedMirror && encounterSpec(f).strike === 1, `${door}: the Ch4 fight is his usual card`)
+      // v267: no Strike, no Chase on this block.
+      ok(!row(n, 'masked-strike') && !row(n, 'masked-chase'), `${door}: no fight and no chase at "Not yet"`)
     }
     ok(lands > 0, `${door}: ${to} first lands the beat (${lands})`)
   }
