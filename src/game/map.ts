@@ -74,6 +74,9 @@ export function compassMoves(state: GameState): CompassMove[] {
   for (const link of adjacency(map).get(node.id) ?? []) {
     const other = nodeById(map, link.id)
     if (!other || other.sceneId === state.sceneId) continue
+    // v265: look text must match availability. A locked road (Citadel Approach from the Relay
+    // before the Exit capture) is omitted rather than promised, then answering "Not now."
+    if (ch3MapLocked(state, other.sceneId) || ch2MapLocked(state, other.sceneId)) continue
     const dx = other.x - node.x
     const dy = other.y - node.y
     out.push({ dir: dirOf(dx, dy), name: other.name, sceneId: other.sceneId })

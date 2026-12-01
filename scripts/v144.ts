@@ -44,12 +44,12 @@ function fightOut(s: GameState): GameState {
     if (!s.flags.downed) continue
     checked++
     const note = String(s.flags.downedNote)
-    ok(note.split(DOWN_SCRAP_LINE(10)).length === 2 && s.items.scrap === 10, `Down costs half the scrap once (${s.items.scrap})`)
+    ok(note.split(DOWN_SCRAP_LINE(1)).length === 2 && s.items.scrap === 19, `v265: Down takes 1 Scrap (the half-pile is capped; was half of 20) (${s.items.scrap})`)
     const wake = visibleChoices(s).find((c) => c.id === 'wake')!
     const up = applyEffect(s, wake.effects)
     ok(!/wake lighter/.test(String(up.flash)), `waking does not repeat the scrap line (${up.flash})`)
     ok(String(up.flash).startsWith('Fight lost. Overseer Valerius has moved on.'), `named foe has no article (${up.flash})`)
-    ok(up.items.scrap === 9 && up.health > 0, `Jaxson's pull is 1 scrap, total 11 (${up.items.scrap})`)
+    ok(up.items.scrap === 18 && up.health > 0, `Jaxson's pull is 1 scrap after the Down cap (${up.items.scrap})`)
   }
   ok(checked > 5, `sampled Valerius Downs (${checked})`)
   ok(foeWho('cutter') === 'The Rim cutter', 'unnamed foes keep "The"')

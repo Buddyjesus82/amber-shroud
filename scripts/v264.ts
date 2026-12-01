@@ -15,7 +15,7 @@ import { applyEffect, canScavenge, chapterTwoFromCode, drinkDrop, interpret, isC
 import { applyScavenge, midReturnApproachDry } from '../src/game/scavenge.ts'
 import { SPARE_SAP_LOCK } from '../src/game/sapLock.ts'
 import { ch4MapLocked, ch4Roll, RIBS_TRUE_IN } from '../src/game/ch4.ts'
-import { ROAD_COST_SUB, ROAD_INTO_LOCK, ROAD_INTO_NEED, ROAD_NEED_LOCK, climbOutOf, midChapterTrek, roadDown, roadToMaw } from '../src/game/returnRoad.ts'
+import { ROAD_COST_SUB, ROAD_INTO_LOCK, ROAD_INTO_NEED, ROAD_NEED_LOCK, ROAD_RIM_DOWN_LOCK, ROAD_RIM_DOWN_NEED, climbOutOf, midChapterTrek, roadDown, roadToMaw } from '../src/game/returnRoad.ts'
 import { heatRiseLine } from '../src/game/heat.ts'
 import { TOLL_BACK, TOLL_PAY, RIBS_END, RIBS_MARKED_BUTTON, WREN_ROAD_WORD, RIBS_THROUGH, RIBS_WRONG, CH4_HEALTH_2 } from '../src/game/content/ch4Lines.ts'
 import { allSceneIds, getScene } from '../src/game/content/index.ts'
@@ -42,7 +42,7 @@ ok((src.match(/'[^']{20,}'|"[^"]{20,}"/g) ?? []).length === 14, 'still exactly h
 ok(LINES.length === 14 && new Set(LINES).size === 14, 'his 14 lines, each once')
 const sw = readFileSync('public/sw.js', 'utf8')
 ok(sw.includes('covers/masked-figure.jpg') && sw.includes('covers/masked-far.jpg'), 'his two covers precached')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && sw.includes("'amber-shroud-v264'"), 'build v264')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v265'") && sw.includes("'amber-shroud-v265'"), 'build v264')
 
 // ── Fixtures ──
 const ch2 = (door: DoorId, sceneId: string, extra: Record<string, unknown> = {}): GameState => {
@@ -308,7 +308,7 @@ const press = (s: GameState, id: string) => {
 
 // ── Approach Sap softlock ──
 {
-  ok(ROAD_INTO_NEED === 6 && ROAD_INTO_LOCK === 'Needs: 6 Sap' && ROAD_NEED_LOCK === 'Needs: 3 Sap', 'Needs 6 into Approach, Needs 3 off it')
+  ok(ROAD_INTO_NEED === 6 && ROAD_INTO_LOCK === 'Needs: 6 Sap' && ROAD_RIM_DOWN_NEED === 5 && ROAD_RIM_DOWN_LOCK === 'Needs: 5 Sap' && ROAD_NEED_LOCK === 'Needs: 3 Sap', 'Needs 6 into Approach, Needs 5 Rim → down, Needs 3 off Approach')
 
   for (const door of ['outcast', 'prisoner', 'vessel'] as DoorId[]) {
     const climb = { outcast: 'ch2:o-wash', prisoner: 'ch2:p-jaws', vessel: 'ch2:v-scar' }[door]
@@ -331,12 +331,12 @@ const press = (s: GameState, id: string) => {
   ok(roadDown(s)?.locked === ROAD_NEED_LOCK && isChoiceOn(s, roadDown(s)!.enable), 'Approach → down stays Needs 3 and is open at 4')
   s = clear(applyEffect(s, roadToMaw(s)!.effects))
   ok(s.sceneId === 'maw:rim' && s.sap === 2, 'start 6: Rim at 2')
-  ok(roadDown(s)?.locked === ROAD_INTO_LOCK && !isChoiceOn(s, roadDown(s)!.enable), 'Rim → Approach Needs 6, locked at 2')
+  ok(roadDown(s)?.locked === ROAD_RIM_DOWN_LOCK && !isChoiceOn(s, roadDown(s)!.enable), 'Rim → Approach Needs 5, locked at 2')
   const drank = drinkDrop({ ...s, items: { ...s.items, vial_drop: 1 } })
-  ok(drank.sap === 5 && !isChoiceOn(drank, roadDown(drank)!.enable), 'one Drop at Rim: Sap 5, still short of Needs 6')
-  const home = clear(applyEffect({ ...drank, sap: 6 }, roadDown({ ...drank, sap: 6 })!.effects))
-  ok(home.sceneId === 'ch2:approach' && home.sap === 4, 'with 6 at the Rim the walk home lands at Approach with 3+')
-  ok(isChoiceOn(home, roadDown(home)!.enable), 'Approach → down is open after a 6-Sap start home')
+  ok(drank.sap === 5 && isChoiceOn(drank, roadDown(drank)!.enable), 'one Drop at Rim: Sap 5, Walk back down is open')
+  const home = clear(applyEffect(drank, roadDown(drank)!.effects))
+  ok(home.sceneId === 'ch2:approach' && home.sap === 3, 'start 6 → Rim at 2, one Drop → home lands at Approach with 3')
+  ok(isChoiceOn(home, roadDown(home)!.enable), 'Approach → down is open after the Drop walk home')
 
   // Safety net: mid-return Approach, Sap < 3, no Drops — Scavenge is offered and the next find is a Drop.
   const dry = { ...midCh3('ch2:approach', 1, { returnAt: 'ch3:junction', returnChapter: 'luminspire', returnHub: 'barrow' }), startedAt: 1, hubId: null }
@@ -386,7 +386,7 @@ const press = (s: GameState, id: string) => {
   const watch = midCh3('ch4:wren', 8, { chapter3Done: true, wrenPromise: true })
   ok(row(watch, 'wren-word-scrap')?.label === WREN_ROAD_WORD.label && !row(watch, 'wren-walk-kept'), 'Deal held: Buy the road word is reachable')
   const bought = press(watch, 'wren-word-scrap')
-  ok(bought.flags.wrenRoadWord && (bought.items.scrap ?? 0) === (watch.items.scrap ?? 0) - 1, 'Deal held: Buy the road word spends 1 Scrap')
+  ok(bought.flags.wrenRoadWord && bought.flags.wrenRibHint && (bought.items.scrap ?? 0) === (watch.items.scrap ?? 0) - 1, 'Deal held: Buy the road word spends 1 Scrap and grants the hint')
   const blindWalk = press(watch, 'wren-walk')
   ok(blindWalk.sceneId === 'ch4:vat' && !blindWalk.flags.wrenMarkedRibs && !blindWalk.flags.wrenRibHint, 'Deal held: Walk on leaves the ribs unmarked')
   const ribs = { ...blindWalk, sceneId: 'ch4:ribs', flags: { ...blindWalk.flags } }

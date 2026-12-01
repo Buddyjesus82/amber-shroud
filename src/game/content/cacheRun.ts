@@ -1104,7 +1104,7 @@ The Seekers sent their Vessel to Red Maw for what opens the Spire, and they mean
           ticks: 1,
           heat: { seekers: -1 },
           flag: { brinMet: true, brinPour: true },
-          flash: 'They watch you pour the Drop. "Useful. Do not become a hymn yet." Seeker Heat drops. Varro is ahead. I will not draw her a map to you. She already knows you are coming.',
+          flash: 'They watch you pour the Drop. "Useful. Do not become a hymn yet." Seeker Heat drops.',
         },
       },
       {
@@ -1130,7 +1130,7 @@ The Seekers sent their Vessel to Red Maw for what opens the Spire, and they mean
           ticks: 1,
           heat: { seekers: 1 },
           flag: { brinMet: true, brinMap: true },
-          flash: 'Kesh spits at the feed-dust on the map. Brin lets you keep walking. Seeker Heat rises. Varro is ahead. I will not draw her a map to you.',
+          flash: 'Kesh spits at the feed-dust on the map. Brin lets you keep walking. Seeker Heat rises.',
         },
       },
       {

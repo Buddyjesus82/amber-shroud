@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from 'react'
 import { HUBS } from '../game/content/catalog'
 import { CH4_MAP_TITLE } from '../game/content/ch4Lines'
 import { ch4MapLocked } from '../game/ch4'
@@ -215,6 +215,13 @@ function HubMapView({
     return { W, H, placements, exit: exitBox }
   }, [measured, map, here, adjIds])
 
+  const hintEl = useRef<HTMLParagraphElement>(null)
+  // v265: a far-node tap already set a "No road from…" hint, but on the tall Barrow sheet it sat under the fold,
+  // so the tap looked dead. Scroll the hint into view when one is set.
+  useEffect(() => {
+    if (hint) hintEl.current?.scrollIntoView({ block: 'end' })
+  }, [hint])
+
   function tap(node: HubMapNode) {
     if (here && node.id === here.id) {
       onHint(`You are at ${node.name}.`)
@@ -333,7 +340,7 @@ function HubMapView({
           </span>}
         </div>
       </div>
-      <p className="map-hint">{hint ?? (state.sap <= 2 ? 'Sap is thin. Walks still cost Drops — empty is a crisis.' : `You are at ${here?.name ?? 'an unnamed scrap of ground'}. Tap a connected name.`)}</p>
+      <p className="map-hint" ref={hintEl}>{hint ?? (state.sap <= 2 ? 'Sap is thin. Walks still cost Drops — empty is a crisis.' : `You are at ${here?.name ?? 'an unnamed scrap of ground'}. Tap a connected name.`)}</p>
     </>
   )
 }

@@ -12,9 +12,12 @@ import { CHOKE_APPROACH, CH4_FORK_NO_PROMISE_SUB } from './content/ch4Lines'
  */
 export const ROAD_SAP = 2
 export const ROAD_NEED_LOCK = `Needs: ${ROAD_SAP + 1} Sap`
-/** Legs that land on mid-return Approach (climb-out / Rim / Choke → Approach): two 2-Sap legs plus the last-Sap lock. */
+/** Legs that land on mid-return Approach from below (climb-out / Choke → Approach): two 2-Sap legs plus the last-Sap lock. */
 export const ROAD_INTO_NEED = ROAD_SAP * 2 + ROAD_SAP
 export const ROAD_INTO_LOCK = `Needs: ${ROAD_INTO_NEED} Sap`
+/** Rim → Approach, going back down: one 2-Sap leg plus the last-Sap lock. A Rim arrival at 2 plus one Drop (5) can walk down. */
+export const ROAD_RIM_DOWN_NEED = ROAD_SAP + ROAD_SAP + 1
+export const ROAD_RIM_DOWN_LOCK = `Needs: ${ROAD_RIM_DOWN_NEED} Sap`
 export const ROAD_COST_SUB = `Costs ${ROAD_SAP} Sap. The road can find you.`
 
 export const CLIMB_OUT: Record<DoorId, string> = {
@@ -241,7 +244,7 @@ export function roadToMaw(state: GameState): Choice | null {
 export function roadDown(state: GameState): Choice | null {
   if (!midChapterTrek(state) || !onFoot(state) || !state.flags.returnAt) return null
   if (state.sceneId === 'maw:rim' && state.hubId === 'redmaw') {
-    return row('road-down', 'Walk back down', rimToApproachEffect(state), ROAD_INTO_NEED)
+    return row('road-down', 'Walk back down', rimToApproachEffect(state), ROAD_RIM_DOWN_NEED)
   }
   if (state.sceneId === 'ch2:approach') {
     return row('road-down', 'Walk back down', approachToClimbEffect(state))

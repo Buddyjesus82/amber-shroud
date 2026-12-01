@@ -848,10 +848,10 @@ export function chapterTwoSummary(f: Record<string, unknown>, items: Record<stri
   const key = f.keySurrendered ? 'surrendered to Greg' : (items.spire_key ?? 0) > 0 ? 'kept' : 'never found'
   const statues = f.statueSiphoned ? 'freed' : 'sealed'
   const pearl = (items.deep_memory_pearl ?? 0) > 0 || f.statueSiphoned ? 'yes' : 'no'
-  const vex = f.vexFate === 'scout' ? 'scout' : f.vexFate === 'burn' ? 'memory burned (BLEED-CORE)' : f.vexFate === 'siphoned' ? 'siphoned, no recovery' : f.vexFate === 'freq' ? 'gave the frequency' : 'left in chains'
+  const vex = f.vexFate === 'scout' ? 'scout' : f.vexFate === 'burn' ? 'memory burned (BLEED-CORE)' : f.vexFate === 'siphoned' ? 'siphoned, no recovery' : f.vexFate === 'freq' ? 'gave the frequency' : f.vexFreed ? 'freed' : 'left in chains'
   const shop = f.murchShop === 'stripped' ? ' (shop stripped)' : ''
-  const kip = f.kipFate === 'hands' ? 'camp-hands at The Bleached Spine' : f.kipFate === 'gone' ? 'turned away' : 'not met'
-  const murch = f.murchProtected ? 'safe: vendor ahead' : f.murchCaptured ? 'captured' : 'left behind'
+  const kip = f.kipFate === 'hands' ? 'camp-hands at The Bleached Spine' : f.kipFate === 'gone' ? 'turned away' : f.kipCodes === 'pried' ? 'met, codes pried' : f.kipCodes ? 'met' : 'not met'
+  const murch = f.murchProtected ? 'safe: vendor ahead' : f.murchCaptured ? 'captured' : f.murchAbandoned ? 'left behind' : 'not met'
   const g = f.gregStanding
   const greg = g === 'hostile' ? 'enemies' : g === 'paid' ? 'paid' : g === 'worked' ? 'worked for them' : g === 'bypassed' ? 'slipped past' : g === 'sold' ? 'sold out' : 'never settled'
   // v213: run-state rows, read from existing flags only.
