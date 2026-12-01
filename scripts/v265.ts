@@ -1,4 +1,4 @@
-/** v265: cleanup batch. Version stays v264 until Jeramie locks it after the Vessel run. */
+/** v265: cleanup batch, approved copy, and the four Vessel bugs. */
 import { readFileSync } from 'node:fs'
 import {
   applyEffect,
@@ -18,7 +18,10 @@ import { beginEncounter, encounterChoices } from '../src/game/encounter.ts'
 import { BARROW_BYPASS, barrowLootKey } from '../src/game/heatRelief.ts'
 import { SPARE_SAP_LOCK } from '../src/game/sapLock.ts'
 import { CAUSEWAY_CAIRN_AGAIN, CAUSEWAY_CAIRN_EMPTY } from '../src/game/content/luminspire.ts'
-import { WREN_ROAD_WORD } from '../src/game/content/ch4Lines.ts'
+import { WREN_NOPROMISE_SAY, WREN_ROAD_WORD } from '../src/game/content/ch4Lines.ts'
+import { chapterTwoSummary } from '../src/game/content/intoTheMaw.ts'
+import { honestHeatText } from '../src/game/heatLines.ts'
+import { compassLine } from '../src/game/map.ts'
 import { ROAD_INTO_LOCK, ROAD_INTO_NEED, ROAD_RIM_DOWN_LOCK, ROAD_RIM_DOWN_NEED, roadDown, roadToMaw } from '../src/game/returnRoad.ts'
 import { midChapterTrek } from '../src/game/returnRoad.ts'
 import type { GameState } from '../src/game/types.ts'
@@ -27,7 +30,7 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v264'"), 'build stays v264 (no bump)')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v265'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v265'"), 'build v265')
 
 const g = chapterTwoFromCode('outcast')
 const mid = (sceneId: string, over: Partial<GameState> = {}, flags: Record<string, boolean | string | number> = {}): GameState => ({
@@ -150,7 +153,7 @@ const press = (s: GameState, id: string) => {
   ok(mapSrc.includes('No road from') && mapSrc.includes('Walk the connected routes.') && mapSrc.includes('scrollIntoView'), 'far Map nodes say why not, and the hint is scrolled into view')
 }
 
-// ── 6. Barrow mounds repeat tap: approved empty line, then the flagged placeholder, then they alternate ──
+// ── 6. Barrow mounds repeat tap: approved empty line, then the approved later line ──
 {
   const cw = mid('ch3:causeway')
   const first = press(cw, 'climb-mounds')
@@ -158,11 +161,9 @@ const press = (s: GameState, id: string) => {
   const second = press(first, 'climb-mounds-empty')
   ok(second.flash === CAUSEWAY_CAIRN_EMPTY, 'first repeat uses the existing approved empty line')
   const third = press(second, 'climb-mounds-empty')
-  ok(third.flash === CAUSEWAY_CAIRN_AGAIN && third.flash !== second.flash, 'next repeat uses the flagged placeholder, so the flash changes')
+  ok(third.flash === CAUSEWAY_CAIRN_AGAIN && CAUSEWAY_CAIRN_AGAIN === 'Nothing left under the slate.' && third.flash !== second.flash, 'later taps use the approved later line')
   const fourth = press(third, 'climb-mounds-empty')
-  ok(fourth.flash === CAUSEWAY_CAIRN_EMPTY, 'later repeats keep alternating, so each tap is visible')
-  const src = readFileSync('src/game/content/luminspire.ts', 'utf8')
-  ok(src.includes('Flagged for approval (v265)') && src.includes('You already picked this cairn. The ridge is bare.') && src.includes('Nothing left under the slate.') && src.includes('The slate sits empty on its stones. (existing approved line)'), 'placeholder lists the three line options in a flagged comment')
+  ok(fourth.flash === CAUSEWAY_CAIRN_AGAIN, 'further taps keep the later line')
 }
 
 // ── 7. Gullet Descent header shows its own title, not the Red Maw Approach hub line ──
@@ -187,19 +188,64 @@ const press = (s: GameState, id: string) => {
   )
 }
 
-// ── 9. Heal button: same effect as typed heal / Gear > Bind; label flagged ──
+// ── 9. Heal button: same effect as typed heal / Gear > Bind; approved label ──
 {
   const hurt = mid('ch3:junction', { health: 4, items: { ...g.items, scrap: 3, salve: 1 } })
   const viaBind = bindSalve(hurt)
   const viaType = interpret(hurt, 'heal')
   ok((viaBind.items.salve ?? 0) === 0 && viaBind.health === 7 && viaBind.flash === viaType.flash && viaType.health === 7, 'bindSalve matches typed heal: salve -1, Health +3')
-  ok(BIND_SALVE_BUTTON === 'Bind a Resin Salve · +3 Health', 'placeholder label is wired')
-  const src = readFileSync('src/game/engine.ts', 'utf8')
-  ok(src.includes('Flagged for approval (v265)') && src.includes('Bind a Resin Salve · +3 Health') && src.includes('Use a Resin Salve · +3 Health') && src.includes('Bind the wound · +3 Health'), 'placeholder lists the three label options in a flagged comment')
+  ok(BIND_SALVE_BUTTON === 'Bind a Resin Salve · +3 Health', 'approved heal label')
   const play = readFileSync('src/components/PlayScreen.tsx', 'utf8')
   ok(play.includes('BIND_SALVE_BUTTON') && play.includes('bindSalve(state)'), 'the button sits with Drink a Drop and calls bindSalve')
   const full = bindSalve(mid('ch3:junction', { health: 8, healthMax: 8, items: { ...g.items, salve: 1 } }))
   ok((full.items.salve ?? 0) === 1 && full.health === 8, 'full Health: the salve stays in the tin')
+}
+
+
+// ── Vessel (a): End of Chapter Two summary reflects Hollow / Kip & Mara / Murch ──
+{
+  ok(chapterTwoSummary({}, {}).includes('The Hollow: left in chains') && chapterTwoSummary({}, {}).includes('Kip and Mara: not met') && chapterTwoSummary({}, {}).includes('Murch "The Socket": not met') && !chapterTwoSummary({}, {}).includes('left behind'), 'defaults: Hollow in chains, Kip and Mara not met, Murch not met')
+  ok(chapterTwoSummary({ vexFreed: true }, {}).includes('The Hollow: freed'), 'freed by force (or any free) reads freed')
+  ok(chapterTwoSummary({ vexFreed: true, vexFate: 'scout' }, {}).includes('The Hollow: scout'), 'a later vein fate still wins')
+  const pried = chapterTwoSummary({ kipCodes: 'pried', kipDistrust: true }, {})
+  ok(pried.includes('Kip and Mara: met, codes pried (trust lost)'), `pried codes match (${pried})`)
+  ok(chapterTwoSummary({ kipCodes: 'fixed' }, {}).includes('Kip and Mara: met') && !chapterTwoSummary({ kipCodes: 'fixed' }, {}).includes('trust lost'), 'repaired relay: met, trust intact')
+  ok(chapterTwoSummary({ murchProtected: true }, {}).includes('Murch "The Socket": safe: vendor ahead'), 'protected Murch')
+  ok(chapterTwoSummary({ murchCaptured: true }, {}).includes('Murch "The Socket": captured'), 'captured Murch')
+  ok(chapterTwoSummary({ murchAbandoned: true }, {}).includes('Murch "The Socket": left behind'), 'abandoned Murch is left behind')
+}
+
+// ── Vessel (b): never print Heat -N when that meter is already 0 ──
+{
+  ok(honestHeatText('Cartel Heat -1.', { cartel: 0 }) === '', 'Cartel Heat -1. is dropped when the meter did not fall')
+  ok(honestHeatText('He gets away.\n\nCartel Heat -1.', { cartel: 0 }) === 'He gets away.', 'the win line stays; the false fall is dropped')
+  ok(honestHeatText('Seeker Heat -1.', { seekers: -1 }) === 'Seeker Heat -1.', 'a real fall still prints')
+  ok(honestHeatText('Seeker Heat -2.', { seekers: -1 }) === 'Seeker Heat -1.', 'a printed fall shrinks to what the meter actually lost')
+  const at0 = mid('ch2:v-ribs', { heat: { cartel: 0, seekers: 2, strays: 1 } })
+  const cool = applyEffect(at0, { heat: { cartel: -1 }, flash: 'He gets away.\n\nCartel Heat -1.' })
+  ok(cool.heat.cartel === 0 && !String(cool.flash).includes('Cartel Heat -') && String(cool.flash).includes('He gets away.'), `apply at Cartel 0 drops the fall (${cool.flash})`)
+}
+
+// ── Vessel (c): Brin/Kesh no longer carries Varro's first-person map line ──
+{
+  const src = readFileSync('src/game/content/cacheRun.ts', 'utf8')
+  ok(!src.includes('Kesh spits at the feed-dust on the map. Brin lets you keep walking. Seeker Heat rises. Varro is ahead.'), 'Oram-heading flash no longer appends Varro\'s line')
+  ok(src.includes('Kesh spits at the feed-dust on the map. Brin lets you keep walking. Seeker Heat rises.'), 'the Kesh/Brin result itself stays')
+  ok(src.includes('They watch you pour the Drop. "Useful. Do not become a hymn yet." Seeker Heat drops.') && !src.includes('She already knows you are coming.'), 'pour-Drop flash no longer appends Varro\'s line')
+  ok(src.includes("I left the lamps. I will not draw her a map to you. She already knows."), 'the line still belongs on the lamps / Varro beat')
+}
+
+// ── Vessel (d): Relay look and post-map Walk rows ──
+{
+  const relay = mid('ch3:relay', {}, { barrowMap: true, ch3Stripped: false, ch3Out: false })
+  const look = compassLine(relay)
+  ok(!/Citadel Approach/.test(look) && !/Not now/.test(look), `look at the Relay before capture does not promise Approach (${look})`)
+  ok(row(relay, 'walk-trench') && row(relay, 'walk-siphon') && isChoiceOn(relay, row(relay, 'walk-trench')!.enable) && isChoiceOn(relay, row(relay, 'walk-siphon')!.enable), 'after the trail-runner\'s map, Walk to Trench and Siphon stay')
+  const wagon = row(relay, 'walk-wagon')
+  ok(!!wagon && !isChoiceOn(relay, wagon.enable) && wagon.locked === 'Not now.', 'Walk to Approach stays locked until the Exit capture')
+  const opened = mid('ch3:relay', {}, { barrowMap: true, ch3Stripped: true })
+  ok(/Citadel Approach/.test(compassLine(opened)) && isChoiceOn(opened, row(opened, 'walk-wagon')!.enable), `after capture, South names Approach and the walk is open (${compassLine(opened)})`)
+  ok(WREN_NOPROMISE_SAY === '"I don\'t know your word," Wren says. "I sell the road, or a mark for the ribs. Nothing free."', 'Wren no longer promises a two-Scrap mark')
 }
 
 console.log(fails ? `v265: ${fails} FAILED of ${checks}` : `v265 ok (${checks} checks)`)

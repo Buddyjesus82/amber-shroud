@@ -680,7 +680,7 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
             Drink a Drop · +3 Sap
           </button>
         ) : null}
-        {/* v265: a heal sits with the Drop: a Resin Salve and missing Health. Same as typed heal / Gear > Bind. Label flagged for approval. */}
+        {/* v265: a heal sits with the Drop: a Resin Salve and missing Health. Same as typed heal / Gear > Bind. */}
         {(state.items.salve ?? 0) > 0 && (state.health ?? HEALTH_MAX) < (state.healthMax ?? HEALTH_MAX) && !held && !overlay ? (
           <button type="button" className="text-link drink" onClick={() => { pendingReport.current = { kind: 'button', id: 'heal', label: BIND_SALVE_BUTTON }; play(bindSalve(state)) }}>
             {BIND_SALVE_BUTTON}

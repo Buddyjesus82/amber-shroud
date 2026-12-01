@@ -56,11 +56,8 @@ export const CAUSEWAY_SLIP_HEAT = 'Cartel Heat +1.'
 export const CAUSEWAY_MOUNDS_SUB = 'A stack of stones on the crest.'
 export const CAUSEWAY_CAIRN = 'Halfway up the ridge, a flat slate sits balanced on three dark stones, the same mark inked on your map. Under it, someone left a wrapped bundle.'
 export const CAUSEWAY_CAIRN_EMPTY = 'The slate sits empty on its stones.'
-// Flagged for approval (v265). Placeholder for a repeat tap on the already-picked cairn.
-// Options: (1) You already picked this cairn. The ridge is bare.
-//          (2) Nothing left under the slate.
-//          (3) The slate sits empty on its stones. (existing approved line)
-export const CAUSEWAY_CAIRN_AGAIN = 'You already picked this cairn. The ridge is bare.'
+/** v265: first repeat uses CAUSEWAY_CAIRN_EMPTY; later taps use this approved line. */
+export const CAUSEWAY_CAIRN_AGAIN = 'Nothing left under the slate.'
 export const CAUSEWAY_CAIRN_PAY = ['Resin +1.', 'Scrap +1.']
 /** v253: the Ossuary Cut, at the end of the sunken road (Jeramie). Approved lines, word for word. */
 export const OSSUARY_TITLE = 'The Ossuary Cut'
@@ -354,7 +351,7 @@ export const chapterThreeScenes: Scene[] = [
     choices: [
       { id: 'climb-mounds', label: 'Climb to the barrow mounds', sub: CAUSEWAY_MOUNDS_SUB, tone: 'quiet', show: { flagUnset: 'causewayCairnTaken' }, effects: { still: true, add: { salve: 1, scrap: 1 }, flag: { causewayCairnTaken: true }, flash: `${CAUSEWAY_CAIRN}\n\n${CAUSEWAY_CAIRN_PAY.join('\n')}` } },
       { id: 'climb-mounds-empty', label: 'Climb to the barrow mounds', sub: CAUSEWAY_MOUNDS_SUB, tone: 'quiet', show: { all: [{ flag: 'causewayCairnTaken' }, { flagUnset: 'causewayCairnAgain' }] }, effects: { still: true, flag: { causewayCairnAgain: true }, flash: CAUSEWAY_CAIRN_EMPTY } },
-      { id: 'climb-mounds-empty', label: 'Climb to the barrow mounds', sub: CAUSEWAY_MOUNDS_SUB, tone: 'quiet', show: { flag: 'causewayCairnAgain' }, effects: { still: true, flag: { causewayCairnAgain: false }, flash: CAUSEWAY_CAIRN_AGAIN } },
+      { id: 'climb-mounds-empty', label: 'Climb to the barrow mounds', sub: CAUSEWAY_MOUNDS_SUB, tone: 'quiet', show: { flag: 'causewayCairnAgain' }, effects: { still: true, flash: CAUSEWAY_CAIRN_AGAIN } },
       { id: 'sunken-road', label: 'Follow the sunken road', sub: 'Deeper into the Barrow Trails.', tone: 'quiet', effects: { goto: 'ch3:ossuary' } },
       { id: 'back-rustvein', label: 'Back to the Rustvein Gateway', tone: 'quiet', effects: { goto: 'ch3:rustvein' } },
     ],

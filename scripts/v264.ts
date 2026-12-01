@@ -42,7 +42,7 @@ ok((src.match(/'[^']{20,}'|"[^"]{20,}"/g) ?? []).length === 14, 'still exactly h
 ok(LINES.length === 14 && new Set(LINES).size === 14, 'his 14 lines, each once')
 const sw = readFileSync('public/sw.js', 'utf8')
 ok(sw.includes('covers/masked-figure.jpg') && sw.includes('covers/masked-far.jpg'), 'his two covers precached')
-ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && sw.includes("'amber-shroud-v264'"), 'build v264')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v265'") && sw.includes("'amber-shroud-v265'"), 'build v264')
 
 // ── Fixtures ──
 const ch2 = (door: DoorId, sceneId: string, extra: Record<string, unknown> = {}): GameState => {

@@ -24,7 +24,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v264'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v264'"), 'build v221')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v265'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v265'"), 'build v221')
 ok(BARROW_BYPASS_LOCK === `Requires: ${ITEMS.rig_passkey.name} or ${ITEMS.cipher_key.name}`, 'bypass names the keys')
 
 function at(sceneId: string, extra: Partial<GameState> = {}): GameState {

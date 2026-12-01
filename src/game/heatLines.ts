@@ -8,29 +8,40 @@ const NAME: Record<string, Faction> = { Cartel: 'cartel', Seeker: 'seekers', See
 const LINE = /(Cartel|Seekers?|Strays?) Heat ([+\-−])(\d+)\./g
 const FACTIONS: Faction[] = ['cartel', 'seekers', 'strays']
 
-/** The text's printed Heat lines, rewritten so each faction's gains add up to no more than `rose` (the real net change). */
+/** The text's printed Heat lines, rewritten so each faction's gains and falls match `rose` (the real net change). */
 export function honestHeatText(text: string, rose: Partial<Record<Faction, number>>): string {
-  // Printed falls (Seeker Heat -1.) stay as they are; they count against the real net change.
-  const fell: Record<Faction, number> = { cartel: 0, seekers: 0, strays: 0 }
+  // v244: a printed "Cartel Heat +2." only shows what the meter really rose (already at 8: dropped; 7 -> 8 on a +2: +1).
+  // v265: a printed "Cartel Heat -1." is dropped when the meter was already 0 (no fall), and shrunk when the fall is smaller.
   const gained: Record<Faction, number> = { cartel: 0, seekers: 0, strays: 0 }
+  const fell: Record<Faction, number> = { cartel: 0, seekers: 0, strays: 0 }
   for (const m of text.matchAll(LINE)) {
     const f = NAME[m[1]]
     if (m[2] === '+') gained[f] += Number(m[3])
     else fell[f] += Number(m[3])
   }
-  const left: Record<Faction, number> = { cartel: 0, seekers: 0, strays: 0 }
+  const gainLeft: Record<Faction, number> = { cartel: 0, seekers: 0, strays: 0 }
+  const fallLeft: Record<Faction, number> = { cartel: 0, seekers: 0, strays: 0 }
   let changed = false
   for (const f of FACTIONS) {
-    left[f] = Math.max(0, (rose[f] ?? 0) + fell[f])
-    if (gained[f] > left[f]) changed = true
+    const r = rose[f] ?? 0
+    gainLeft[f] = Math.max(0, r)
+    fallLeft[f] = Math.max(0, -r)
+    if (gained[f] > gainLeft[f] || fell[f] > fallLeft[f]) changed = true
   }
   if (!changed) return text
   let dropped = false
-  const out = text.replace(/([ \t]*)((Cartel|Seekers?|Strays?) Heat \+(\d+)\.)/g, (_all, lead: string, _line: string, name: string, n: string) => {
+  const out = text.replace(/([ \t]*)((Cartel|Seekers?|Strays?) Heat ([+\-−])(\d+)\.)/g, (_all, lead: string, _line: string, name: string, sign: string, n: string) => {
     const f = NAME[name]
-    const show = Math.min(Number(n), left[f])
-    left[f] -= show
-    if (show > 0) return `${lead}${name} Heat +${show}.`
+    if (sign === '+') {
+      const show = Math.min(Number(n), gainLeft[f])
+      gainLeft[f] -= show
+      if (show > 0) return `${lead}${name} Heat +${show}.`
+      dropped = true
+      return ''
+    }
+    const show = Math.min(Number(n), fallLeft[f])
+    fallLeft[f] -= show
+    if (show > 0) return `${lead}${name} Heat ${sign}${show}.`
     dropped = true
     return ''
   })

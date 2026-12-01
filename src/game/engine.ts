@@ -1861,11 +1861,7 @@ export function drinkDrop(state: GameState): GameState {
 }
 
 export const SALVE_FULL_HEALTH = 'You are not hurt. The salve stays in the tin.'
-/** Flagged for approval (v265). Button label when a Resin Salve can be used, placed like Drink a Drop.
- * Options: (1) Bind a Resin Salve · +3 Health
- *          (2) Use a Resin Salve · +3 Health
- *          (3) Bind the wound · +3 Health
- */
+/** v265: approved label for the heal button, placed like Drink a Drop. */
 export const BIND_SALVE_BUTTON = 'Bind a Resin Salve · +3 Health'
 
 /** Same effect as the Gear sheet's Bind button. */
@@ -2836,7 +2832,12 @@ function campWalkRows(state: GameState, rows: Choice[]): Choice[] {
   // v263: the Deep Cuts walk only by their own approved buttons (and the Map).
   if (state.hubId === 'deepcuts') return []
   const map = state.hubId ? HUB_MAPS[state.hubId] : undefined
-  if (!map || !fogged(state)) return []
+  // v265: taking the trail-runner's map unfogs the Barrow sheet and used to drop every auto Walk row
+  // in the Relay stretch (Capture / Trench / Relay / Siphon). Adjacent walks stay, same as while the
+  // scrap is still drawing. Later Barrow ground keeps its authored buttons only (Causeway, Ossuary).
+  const trailAfterMap =
+    state.hubId === 'barrow' && ['ch3:capture', 'ch3:trench', 'ch3:relay', 'ch3:siphon'].includes(state.sceneId)
+  if (!map || (!fogged(state) && !trailAfterMap)) return []
   const here = map.sceneNode[state.sceneId] ?? map.nodes.find((n) => n.sceneId === state.sceneId)?.id
   if (!here) return []
   const has = new Set(rows.map((c) => c.effects?.goto ?? c.effects?.travel).filter(Boolean))
