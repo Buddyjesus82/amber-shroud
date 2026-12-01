@@ -36,7 +36,8 @@ import { kaelenAsk } from './kaelenAsks'
 import { RUBBLE_SAP, rubbleLoot, rubbleResolve } from './rubble'
 import { chapterTwoAfter, chapterTwoUnlock, isChapterTwoCode } from './ch2'
 import { CH2_ENTRY, chapterTwoSummary } from './content/intoTheMaw'
-import { COURTYARD_CLEARED, COURTYARD_PULLS, COURTYARD_RIP, COURTYARD_SLOW, CROSSHAVEN_CRANK_SLIPS, CROSSHAVEN_GATE_OPENS, MARTA_SPEAKER } from './content/luminspire'
+import { CH3_END } from './content/ch3EndLines'
+import { chapterThreeSummary, COURTYARD_CLEARED, COURTYARD_PULLS, COURTYARD_RIP, COURTYARD_SLOW, CROSSHAVEN_CRANK_SLIPS, CROSSHAVEN_GATE_OPENS, MARTA_SPEAKER } from './content/luminspire'
 import { ROAD_NOT_NOW, roadChoice, roadFromText, isTravelText, roadPhrase, midChapterOnMaw, midChapterTrek, mawPinOpen, isLongClimb, withOssuaryRoad } from './returnRoad'
 import { CLOSING_PRESSURE, FORCED_PRESSURE, closingNow, homeFaction, restCoolLine, restCools } from './closing'
 import {
@@ -243,6 +244,7 @@ export function sceneProse(state: GameState): string {
 
 export function bodyOf(state: GameState): string {
   if (state.sceneId === 'ch2:end' && !state.flags.encounterHere) return chapterTwoSummary(state.flags, state.items)
+  if (state.sceneId === CH3_END && !state.flags.encounterHere) return chapterThreeSummary(state.flags, state.items)
   if (state.flags.downed || (state.health ?? 1) <= 0) {
     const note = state.flags.downedNote
     return typeof note === 'string' && note ? note : downedNote(state)

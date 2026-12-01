@@ -25,7 +25,7 @@ const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log
 const row = (s: GameState, id: string) => visibleChoices(s).find((c) => c.id === id)
 const DOORS: DoorId[] = ['prisoner', 'outcast', 'vessel']
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v267'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v267'"), 'build v267')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v267')
 
 // ── 1. The Valerius warning beat ──
 ok(VALERIUS_WARNING === 'Valerius is already on the stone below. Once you drop into the run, there is no time to change your hands.', 'approved warning, word for word')
@@ -104,14 +104,15 @@ ok(['thresh:crucible-rig', 'thresh:stairs', 'thresh:crucible-stairs', 'thresh:co
 // ── 4. The mirror break-off: unchanged ──
 {
   const g = chapterTwoFromCode('outcast')
-  for (const [move, hp, want] of [['enc-fight', 6, 6], ['enc-guard', 6, 3], ['enc-guard', 2, 1]] as const) {
+  // v268 (Jeramie, t1354u): the Strike break-off now takes the 1 Health its card shows (6 -> 5). Guard rounds unchanged.
+  for (const [move, hp, want] of [['enc-fight', 6, 5], ['enc-guard', 6, 3], ['enc-guard', 2, 1]] as const) {
     let s = { ...g, sceneId: 'ch2:o-stilts', hubId: null, chapterId: 'into-the-maw', sap: 6, health: hp, flags: { ...g.flags, ch2Started: true, maskedHere: true, maskedBeat: 'mirror' } } as GameState
     let f = applyEffect(s, row(s, 'masked-strike')!.effects)
     ok(!!f.flags.maskedMirror, 'mirror fight')
     let k = 0
     while (!f.flags.encounterDone && k++ < 8) f = applyEffect(f, row(f, move)!.effects)
     const out = applyEffect(f, row(f, 'enc-continue')!.effects)
-    ok(out.health === want && !out.flags.downed, `mirror ${move} from ${hp}: Health ${out.health} (unchanged rule: ${want})`)
+    ok(out.health === want && !out.flags.downed, `mirror ${move} from ${hp}: Health ${out.health} (rule: ${want})`)
     s = out
   }
 }

@@ -10,7 +10,7 @@ import type { DoorId, GameState } from '../src/game/types.ts'
 
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
-ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v267'"), 'SW cache v159')
+ok(readFileSync('public/sw.js', 'utf8').includes("CACHE = 'amber-shroud-v268'"), 'SW cache v159')
 const GLIMPSES = [MASKED_GLIMPSE_LINE, ...MASKED_GLIMPSE_LINES_EXTRA]
 const hasGlimpse = (f: string | undefined) => !!f && GLIMPSES.some((l) => f.includes(l))
 
@@ -31,7 +31,8 @@ for (const dest of FORCED_GLIMPSE_SCENES) {
       const job = applyEffect(at(from, { jaxsonInside: true }, 20 + t * 7), { goto: dest, ticks: 1 })
       // An arrival that opens a fight or hunt is never his; the glimpse waits for the next one.
       if (job.flags.encounterHere || job.flags.hunterHere) { if (job.flags.maskedSeen) all = false; continue }
-      if (!(job.sceneId === dest && hasGlimpse(job.flash) && job.flags.maskedSeen === 1 && !job.flags.maskedHere)) all = false
+      // v268 (Jeramie, t1354u): nothing of his lands in Chapter One before the road beat, this glimpse included.
+      if (job.sceneId !== dest || job.flags.maskedSeen || hasGlimpse(job.flash) || job.flags.maskedHere) all = false
       forced++
       // Not again: once seen, the same arrival rolls normally and is never forced.
       const again = applyEffect({ ...at(from, { jaxsonInside: true, maskedSeen: 1, maskedStep: Number(job.flags.sceneSteps ?? 0) + 5 }, 20 + t * 7) }, { goto: dest, ticks: 1 })
@@ -39,7 +40,7 @@ for (const dest of FORCED_GLIMPSE_SCENES) {
       const nojob = applyEffect(at(from, {}, 20 + t * 7), { goto: dest, ticks: 1 })
       if (nojob.flags.maskedSeen && ['camp:lean', 'camp:cages'].includes(from)) never = false
     }
-    ok(all && forced >= 20, `${from} -> ${dest}: forced glimpse once the job is taken (${forced}/40, rest were fights)`)
+    ok(all && forced >= 20, `${from} -> ${dest}: v268: no camp glimpse before the road beat, job or not (${forced}/40, rest were fights)`)
     ok(once, `${from} -> ${dest}: only the first sighting is forced`)
     ok(never, `${from} -> ${dest}: no sighting without the job`)
   }
@@ -67,11 +68,11 @@ for (const door of ['prisoner', 'outcast', 'vessel'] as DoorId[]) {
   ok(!o.flags.maskedHere && !o.flags.encounterHere, 'Outcast: no block, no fight on the ridge')
 }
 {
-  // Later, the block is still a normal threat roll (Outcast ridge <-> well, not from the opening).
+  // Later (v268: after the road beat), the block is still a normal threat roll (Outcast ridge <-> well, not from the opening).
   let blocks = 0, glimpses = 0
   const o = newGame('outcast')
   for (let t = 0; t < 400; t++) {
-    const s = { ...o, sceneId: 'spine:ridge', hubId: 'spine', ticks: 40 + t * 3, health: 6, sap: 8, items: { ...o.items, scrap: 0 }, flags: { ...o.flags, sceneSteps: 9, maskedSeen: 1 } } as GameState
+    const s = { ...o, sceneId: 'spine:ridge', hubId: 'spine', ticks: 40 + t * 3, health: 6, sap: 8, items: { ...o.items, scrap: 0 }, flags: { ...o.flags, sceneSteps: 9, maskedSeen: 1, maskedSet1: true } } as GameState
     const n = applyEffect(s, { goto: 'spine:well', ticks: 1 })
     if (n.flags.maskedHere) blocks++
     if (hasGlimpse(n.flash)) glimpses++

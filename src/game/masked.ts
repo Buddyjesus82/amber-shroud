@@ -283,8 +283,13 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
   if (next.sceneId === SET1_SCENES[next.door] && !next.flags.maskedSet1 && !next.flags.maskedRoadWalked) next.flags = { ...next.flags, maskedRoadWalked: true }
   const arrived = next.sceneId !== state.sceneId
   if (next.flags.downed || (next.health ?? 1) <= 0) return next
-  // v159: the Prisoner's first sighting is guaranteed in the home camp, once Jaxson's job is taken.
-  if (arrived && forcedCampGlimpse(state, next, fx)) {
+  // v268: in Chapter One nothing of his lands until the door's road beat has (Jeramie, t1354u): no random sighting, no
+  // hunt interruption, no home-hub glimpse. The road beat is his first appearance on every door.
+  // Chapter One proper only: once it is done (the Red Maw stretch, or a save from before the road beat existed), the owed
+  // road beat lands on the next clean arrival (setPiece) and the walk goes on as before.
+  const beforeRoad = maskedChapter(next) === 1 && !next.flags.maskedSet1 && !next.flags.chapter1Done
+  // v159: the Prisoner's first sighting is guaranteed in the home camp, once Jaxson's job is taken. v268: only after the road beat.
+  if (!beforeRoad && arrived && forcedCampGlimpse(state, next, fx)) {
     next.flash = appendFlash(next, GLIMPSES[roll(next, 'line', GLIMPSES.length)])
     return stamp(next, 'glimpse')
   }
@@ -295,6 +300,7 @@ export function maskedPass(state: GameState, next: GameState, fx: { ambush?: unk
   }
   const beat = setPiece(state, next, fx)
   if (beat) return beat
+  if (beforeRoad) return next
   if (!maskedActive(next) || maskedQuietScene(state.sceneId)) return next
   // v267: never on the first scene after the opening's "Get up" (Jeramie, t1349u), so his first look is not handed to
   // every run at the same spot. The Vessel's first scene is the Crucible escape (the rig, the stairs, Thalia at the top,

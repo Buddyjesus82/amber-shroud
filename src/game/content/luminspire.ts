@@ -1,5 +1,7 @@
 import type { Scene } from '../types'
 import { CH4_FORK_ADD } from './ch4Lines'
+import { CH3_END, CH3_END_CONTINUE_SUB, CH3_END_HEAD, CH3_END_LABELS as L, CH3_END_THRESHOLD, CH3_END_TITLE, CH3_END_VALUES as V } from './ch3EndLines'
+import { kaelenNamed } from '../roads'
 
 /** v206 DRAFT: Chapter Three opening (Luminspire). Every line is DRAFT and awaits Jeramie's approval. */
 export const CH3_CHAPTER = 'luminspire'
@@ -372,4 +374,48 @@ export const chapterThreeScenes: Scene[] = [
       { id: 'back-causeway', label: 'Back up the causeway', tone: 'quiet', effects: { goto: 'ch3:causeway' } },
     ],
   },
+  // v268: the End of Chapter Three card, between the Ossuary fork and Chapter 4 (Jeramie, t1355u). The body is the
+  // summary (engine bodyOf, chapterThreeSummary). Continue walks on to the fork the player took; the Sap is already paid.
+  {
+    id: CH3_END,
+    kind: 'ending',
+    hubId: 'barrow',
+    title: CH3_END_TITLE,
+    body: CH3_END_HEAD,
+    choices: [
+      { id: 'continue', label: 'Continue', sub: CH3_END_CONTINUE_SUB, tone: 'hunger', show: { flagEq: ['ch3EndTo', 'ch4:choke'] }, effects: { goto: 'ch4:choke', unsetFlag: ['ch3EndTo'] } },
+      { id: 'continue', label: 'Continue', sub: CH3_END_CONTINUE_SUB, tone: 'hunger', show: { flagEq: ['ch3EndTo', 'ch4:turnoff'] }, effects: { goto: 'ch4:turnoff', unsetFlag: ['ch3EndTo'] } },
+      { id: 'title', label: 'Back to the title', sub: 'Your game is saved.', tone: 'quiet', effects: {} },
+    ],
+  },
 ]
+
+/**
+ * v268: the End of Chapter Three summary, read from the run's flags, in the Chapter Two card's format (Label: value,
+ * one per paragraph). New labels and values are FLAGGED in ch3EndLines.ts; 'kept', 'never found', 'surrendered to Greg',
+ * 'met', 'not met', 'slipped past', "Wren's Deal" and the Kaelen / trader row are existing wording.
+ */
+export function chapterThreeSummary(f: Record<string, unknown>, items: Record<string, number | undefined>): string {
+  const capture = f.ch3Strip === 'run' ? V.ran : V.fought
+  const key = (items.spire_key ?? 0) > 0 ? 'kept' : f.ch3KeyTaken ? V.keyHeld : f.keySurrendered ? 'surrendered to Greg' : 'never found'
+  const took = [f.ch3TookWeapon ? V.weapon : '', f.ch3TookArmor ? V.armor : '', f.ch3TookSap ? V.sap : ''].filter(Boolean)
+  const wagon = took.length ? took.join(', ') : V.nothingBack
+  const lockbox = f.wrenPromise ? "Wren's Deal" : f.ch3VaultDone ? V.opened : V.shut
+  const wren = f.wrenPromise ? V.word : f.ch3Helper === 'wren' ? 'met' : 'not met'
+  const gate = f.crosshavenGateOpen ? V.gateOpen : V.gateShut
+  const marta = f.martaTollPaid ? V.paid : f.causewayCrossed ? 'slipped past' : f.martaMet ? 'met' : 'not met'
+  const kaelenLabel = kaelenNamed(f) ? 'Kaelen' : 'The trader'
+  const kaelen = f.kaelenKnown || f.metKaelen ? 'met' : 'not met'
+  return [
+    CH3_END_HEAD,
+    `${L.capture}: ${capture}`,
+    `Spire Key: ${key}`,
+    `${L.wagon}: ${wagon}`,
+    `${L.lockbox}: ${lockbox}`,
+    `${L.wren}: ${wren}`,
+    `${L.gate}: ${gate}`,
+    `${L.marta}: ${marta}`,
+    `${kaelenLabel}: ${kaelen}`,
+    CH3_END_THRESHOLD,
+  ].join('\n\n')
+}

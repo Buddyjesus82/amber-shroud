@@ -2,6 +2,7 @@ import { isPressureOverlay } from './hunter'
 import { currentNode, hubMapOf, seenOf } from './map'
 import type { Choice, DoorId, Effect, GameState } from './types'
 import { CHOKE_APPROACH, CH4_FORK_NO_PROMISE_SUB } from './content/ch4Lines'
+import { CH3_END } from './content/ch3EndLines'
 
 /**
  * v138: the road back and forth between a door's home ground and the Red Maw, once Chapter One is done.
@@ -275,7 +276,9 @@ export function roadChoice(state: GameState): Choice | null {
 }
 
 /** v263: a fork step off the Ossuary Cut. The first one starts Chapter 4 (chapter3Done; see ch4.ts). */
-export function ch4ForkEffect(goto: 'ch4:choke' | 'ch4:turnoff'): Effect {
+export function ch4ForkEffect(goto: 'ch4:choke' | 'ch4:turnoff', state?: Pick<GameState, 'flags'>): Effect {
+  // v268: the first step into Chapter 4 stops on the End of Chapter Three card; its Continue walks on to the fork's end.
+  if (state && !state.flags.chapter3Done) return { goto: CH3_END, sap: -CH4_FORK_SAP, flag: { chapter3Done: true, ch3EndTo: goto } }
   return { goto, sap: -CH4_FORK_SAP, flag: { chapter3Done: true } }
 }
 
@@ -285,7 +288,7 @@ function ossuaryToward(state: GameState, c: Choice): Choice {
     sub: state.flags.wrenPromise ? c.sub : CH4_FORK_NO_PROMISE_SUB,
     enable: { sapMin: CH4_FORK_SAP },
     locked: CH4_FORK_LOCK,
-    effects: ch4ForkEffect('ch4:choke'),
+    effects: ch4ForkEffect('ch4:choke', state),
   }
 }
 
@@ -305,7 +308,7 @@ export function withOssuaryRoad(state: GameState, rows: Choice[]): Choice[] {
       c.id === 'toward-redmaw'
         ? ossuaryToward(state, c)
         : c.id === 'unmarked-track'
-          ? { ...c, enable: { sapMin: CH4_FORK_SAP }, locked: CH4_FORK_LOCK, effects: ch4ForkEffect('ch4:turnoff') }
+          ? { ...c, enable: { sapMin: CH4_FORK_SAP }, locked: CH4_FORK_LOCK, effects: ch4ForkEffect('ch4:turnoff', state) }
           : c,
     )
   }

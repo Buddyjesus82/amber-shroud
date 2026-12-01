@@ -180,6 +180,9 @@ function reachEnd(door: DoorId, limit = Number(process.env.REACH ?? 320000)): { 
       if (a.next.chapterId === 'cache-run' && s.chapterId !== 'cache-run') score += 20
       if (String(a.next.sceneId).startsWith('ch1:') && !String(s.sceneId).startsWith('ch1:')) score += 15
       if (a.next.sceneId !== s.sceneId) score += 2
+      // v268: once on the Cache Run road, follow it through first (fights, Downs and all). The masked figure no longer
+      // stops the road ambush before the road beat, so the old breadth-first order ran out of budget. Same assertion.
+      if (s.chapterId === 'cache-run' && a.next.chapterId === 'cache-run') score += 15
       return { a, score }
     })
     scored.sort((x, y) => y.score - x.score)

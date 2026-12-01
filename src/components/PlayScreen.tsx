@@ -1,7 +1,7 @@
 import { PartyCard } from './PartyCard'
 import { STAIRS } from '../game/content/crucible'
 import { typedHints } from '../game/politeAsk'
-import { Fragment, useEffect, useRef, useState, type CSSProperties } from 'react'
+import { Fragment, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react'
 import { HUBS } from '../game/content/catalog'
 import {
   applyEffect,
@@ -146,6 +146,9 @@ function cap(s: string): string {
 const NO_HUB_LABEL = new Set<string>([STAIRS])
 /** v265: the Gullet Descent is the drop between places, not Red Maw Approach ground: its own title only. */
 const NO_GULLET_HUB = (id: string) => id === 'maw:gullet'
+
+/** v268: the most a story panel lifts over the art to show its whole text (about three lines at phone size). */
+const STORY_LIFT_MAX = 88
 
 export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Props) {
   const scene = sceneOf(state)
@@ -366,7 +369,8 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
       pills: effectPills(c.effects, state.heat),
       onClick: () => {
         if (!on) return
-        if (scene.id === CHAPTER_ONE_END && c.id === 'title') {
+        // v268: the End of Chapter Three card's Back to the title works like Chapter One's (the game is already saved).
+        if ((scene.id === CHAPTER_ONE_END || scene.id === 'ch3:end') && c.id === 'title') {
           pendingReport.current = null
           onTitle()
           return
@@ -394,6 +398,37 @@ export function PlayScreen({ state, onChange, onTitle, savedCue, saveToast }: Pr
   // Held too: typing drops the hold and acts on the new screen, so a held result never hides the Do box.
   const showDo = !hideDoBox(state)
 
+  // v268: the story panel never leaves its last line cut at the bottom edge (Jeramie, t1354u: "hands" on the Valerius
+  // warning at 390x844 and 360x780). A short overrun (up to about three lines) lifts the panel over the art by exactly that
+  // much, never above the stage top. Longer text scrolls as before, and while more is below, the bottom edge fades
+  // (story-more) so a cut line reads as "scroll", not as clipped. Fight cards and held results keep their own layout.
+  const fitHold = !!held || !!state.flags.encounterHere
+  useLayoutEffect(() => {
+    const story = storyRef.current
+    if (!story) return
+    const more = () => story.classList.toggle('story-more', story.scrollTop + story.clientHeight < story.scrollHeight - 2)
+    const fit = () => {
+      story.style.removeProperty('top')
+      if (!fitHold) {
+        const over = story.scrollHeight - story.clientHeight
+        if (over > 0 && over <= STORY_LIFT_MAX) story.style.top = `${Math.max(0, story.offsetTop - over)}px`
+      }
+      more()
+    }
+    story.addEventListener('scroll', more, { passive: true })
+    fit()
+    // Web fonts can land after the first layout and change the line count.
+    let live = true
+    document.fonts?.ready.then(() => { if (live) fit() }).catch(() => {})
+    const stage = story.parentElement
+    const ro = stage && typeof ResizeObserver !== 'undefined' ? new ResizeObserver(fit) : null
+    if (stage) ro?.observe(stage)
+    return () => {
+      live = false
+      ro?.disconnect()
+      story.removeEventListener('scroll', more)
+    }
+  })
   const scrolledScene = useRef(state.sceneId)
   const wasHeld = useRef(false)
   useEffect(() => {
