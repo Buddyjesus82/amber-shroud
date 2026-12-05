@@ -1,6 +1,8 @@
 import {
   AMBUSH_LOSE, AMBUSH_RAN, CH4_HEALTH_1, CH4_HEALTH_2, CH4_SAP_1, RIBS_END, RIBS_THROUGH, RIBS_WRONG, VAT_CLEAN, VAT_SEEN, VAT_SEEN_HEAT,
 } from './content/ch4Lines'
+import { MARK_LINES } from './maskedBeatLines'
+import { MASKED_BOOTS_LINE, MASKED_FLAKE_LINE } from './maskedLines'
 import { CH4_HUB } from './content/deepCuts'
 import { addFlash, vaultSneakOdds } from './ch3'
 import { HANDS_MAX, snapshot } from './hands'
@@ -38,6 +40,15 @@ export function vatSeenOdds(seekers: number): number {
 /** Turns a Chapter 4 roll button into its concrete effect. Runs in applyEffect before Health and Sap land. */
 export function chapterFourResolve(state: GameState, fx: Effect): Effect {
   const { ch4: what, ...rest } = fx
+  // v270: the look is not a roll. Do not spend a try.
+  if (what === 'stoodLook') {
+    const flash = state.flags.maskedMarkSeen
+      ? MARK_LINES[state.door]
+      : state.sceneId === 'ch4:slips'
+        ? MASKED_BOOTS_LINE
+        : MASKED_FLAKE_LINE
+    return { ...rest, flag: { ...(rest.flag ?? {}), ch4StoodLooked: true }, flash }
+  }
   const flag = { ...(rest.flag ?? {}), ch4Tries: Number(state.flags.ch4Tries ?? 0) + 1 }
   if (what === 'dust') {
     const cut = ch4Roll(state, 'dust', DUST_CUT_IN) === 0
@@ -73,6 +84,8 @@ export function ch4MapLocked(state: Pick<GameState, 'flags' | 'sceneId'>, sceneI
     if (f.tollSide !== 'far' && sceneId === 'ch4:wren') return true
   }
   if (state.sceneId === 'ch4:vat' && sceneId === 'ch4:ribs') return true
+  // v270: the bone road and the lip stay off the map until the Wait at the Ribs or the Tallies is done.
+  if ((sceneId === 'ch4:under' || sceneId === 'ch4:lip') && (!f.maskedSet4 || f.maskedHere)) return true
   return false
 }
 
@@ -107,5 +120,11 @@ export function chapterFourAfter(state: GameState, next: GameState, _fx?: Effect
     f.chokeAmbushDone = true
     addFlash(next, AMBUSH_LOSE)
   }
+  // v270: remember which end opened Under the Bone, including a map walk. Do not change it when coming back from the lip.
+  if (next.sceneId === 'ch4:under') {
+    if (state.sceneId === 'ch4:ribs') f.ch4BoneFrom = 'ribs'
+    if (state.sceneId === 'ch4:slips') f.ch4BoneFrom = 'slips'
+  }
+  if (next.sceneId === 'ch4:lip') f.ch4LipSeen = true
   return next
 }

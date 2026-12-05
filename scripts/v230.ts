@@ -10,7 +10,7 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v230')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v270'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v270'"), 'build v230')
 
 function capture(patch: Partial<GameState> = {}): GameState {
   const base = newGame('vessel')

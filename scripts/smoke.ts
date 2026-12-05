@@ -3328,7 +3328,7 @@ function assertHelpResolves(s: GameState, where: string) {
   const RETURN_ROWS = new Set(['camp:gate back', 'roam:kaelen back', 'ch1:end title', 'ch3:end title'])  // ch1:end / ch3:end (v268) title: PlayScreen sends you to the title screen
   // Jeramie-approved look rows in Chapter 3 that stay put and change nothing on purpose (v242 Junction road,
   // v249 gate tallies, v253 Ossuary Cut). Their own scripts pin the exact lines.
-  const APPROVED_LOOK_ROWS = new Set(['ch3:junction follow-road', 'ch3:rustvein read-tallies', 'ch3:ossuary read-markers', 'ch3:ossuary follow-tracks', 'ch3:ossuary toward-redmaw', 'ch3:ossuary unmarked-track'])
+  const APPROVED_LOOK_ROWS = new Set(['ch3:junction follow-road', 'ch3:rustvein read-tallies', 'ch3:ossuary read-markers', 'ch3:ossuary follow-tracks', 'ch3:ossuary toward-redmaw', 'ch3:ossuary unmarked-track', 'ch4:lip lip-look'])
   const moved = (a: GameState, b: GameState) => {
     if (a.sceneId !== b.sceneId || a.hubId !== b.hubId || a.chapterId !== b.chapterId) return true
     if (JSON.stringify(a.items) !== JSON.stringify(b.items) || JSON.stringify(a.heat) !== JSON.stringify(b.heat)) return true
