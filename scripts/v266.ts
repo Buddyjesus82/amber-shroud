@@ -31,7 +31,7 @@ const beatLanded = (s: GameState, n: GameState) => Number(n.flags.maskedSeen ?? 
 const same = (a: GameState, b: GameState) => JSON.stringify(a.heat) === JSON.stringify(b.heat)
 
 // ── 0. The lines and the art ──
-ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v266')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v266')
 // Jeramie approved all seven set-piece lines as written (t1346u): they ship word for word.
 const APPROVED: [string, string][] = [
   [M.MARK_ROW.label, 'Climb to where he stood'],

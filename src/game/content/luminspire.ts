@@ -51,7 +51,8 @@ export const MARTA_TOLL = "She takes it and writes something that isn't your nam
 /** v250: the Barrow Causeway (Jeramie, t1275u). Approved lines, word for word. */
 export const CAUSEWAY_TITLE = 'The Barrow Causeway'
 export const CAUSEWAY_BODY = 'Past the gate, the trade road sinks into the earth. Old flagstones run on under a skin of wind-packed grit, split by drainage ribs that broke long ago. Along the ridge above, low barrow mounds stand in a crooked line against the sky.'
-export const CAUSEWAY_PAID = "Nobody calls out behind you. Whatever Marta wrote, it wasn't trouble."
+/** v269: the name dropped (Jeramie, t1366u) — she is not on this card. */
+export const CAUSEWAY_PAID = "Nobody calls out behind you."
 export const CAUSEWAY_SLIP = 'You keep low under the shutter. The pen stops scratching for a breath, then starts again.'
 export const CAUSEWAY_SLIP_HEAT = 'Cartel Heat +1.'
 /** v252: the trail-runner's cairn on the ridge (Jeramie). Approved lines, word for word. */

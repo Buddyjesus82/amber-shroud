@@ -1,6 +1,6 @@
 import { ITEMS } from './content/catalog'
 import { moneyLabel } from './trade'
-import type { Effect, EquipSlot, GameState, ItemDef, ItemId } from './types'
+import type { Choice, Effect, EquipSlot, GameState, ItemDef, ItemId } from './types'
 
 /** Body layout order: head to feet, then hands. */
 export const EQUIP_SLOTS: EquipSlot[] = ['head', 'cloak', 'armor', 'garment', 'hands', 'legs', 'weapon', 'offhand']
@@ -427,6 +427,15 @@ export function effectPills(fx: Effect, heat?: Partial<Record<'cartel' | 'seeker
   if (fx.goto === 'ch1:hollow' && items) {
     const id = HOLLOW_BURY_ORDER.find((k) => (items[k] ?? 0) > 0)
     if (id && ITEMS[id]) pills.push({ kind: 'item', text: id === 'glints' || id === 'scrap' ? `− ${moneyLabel({ [id]: 1 })}` : `− ${ITEMS[id].name}` })
+  }
+  return pills
+}
+
+/** v269: the capture Fight row also shows the same Strike and Shell readouts a fight card uses. */
+export function choicePills(state: GameState, c: Choice): CostPill[] {
+  const pills = effectPills(c.effects, state.heat, state.items)
+  if (state.sceneId === 'ch3:capture' && c.id === 'fight') {
+    pills.push({ kind: 'sap', text: `Strike ${equippedStrike(state)}` }, { kind: 'sap', text: `Shell ${equippedShell(state)}` })
   }
   return pills
 }

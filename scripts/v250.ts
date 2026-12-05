@@ -9,10 +9,10 @@ import type { GameState } from '../src/game/types.ts'
 let fails = 0
 const ok = (c: unknown, m: string) => { if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v253')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v253')
 
 const BODY = 'Past the gate, the trade road sinks into the earth. Old flagstones run on under a skin of wind-packed grit, split by drainage ribs that broke long ago. Along the ridge above, low barrow mounds stand in a crooked line against the sky.'
-const PAID = "Nobody calls out behind you. Whatever Marta wrote, it wasn't trouble."
+const PAID = "Nobody calls out behind you."
 const SLIP = 'You keep low under the shutter. The pen stops scratching for a breath, then starts again.'
 // v252: the mounds placeholder became the cairn pickup (see scripts/v252.ts).
 const MOUNDS = "Halfway up the ridge, a flat slate sits balanced on three dark stones, the same mark inked on your map. Under it, someone left a wrapped bundle.\n\nResin +1.\nScrap +1."

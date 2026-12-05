@@ -38,7 +38,7 @@ import { chapterTwoAfter, chapterTwoUnlock, isChapterTwoCode, isChapterTwoGround
 import { CH2_ENTRY, chapterTwoSummary } from './content/intoTheMaw'
 import { CH3_END } from './content/ch3EndLines'
 import { chapterThreeSummary, COURTYARD_CLEARED, COURTYARD_PULLS, COURTYARD_RIP, COURTYARD_SLOW, CROSSHAVEN_CRANK_SLIPS, CROSSHAVEN_GATE_OPENS, MARTA_SPEAKER } from './content/luminspire'
-import { ROAD_NOT_NOW, roadChoice, roadFromText, isTravelText, roadPhrase, midChapterOnMaw, midChapterTrek, mawPinOpen, isLongClimb, withOssuaryRoad } from './returnRoad'
+import { ROAD_NOT_NOW, WAGON_WALK_LOCK, roadChoice, roadFromText, isTravelText, roadPhrase, midChapterOnMaw, midChapterTrek, mawPinOpen, isLongClimb, withOssuaryRoad } from './returnRoad'
 import { CLOSING_PRESSURE, FORCED_PRESSURE, closingNow, homeFaction, restCoolLine, restCools } from './closing'
 import {
   atGuardStation,
@@ -2881,7 +2881,7 @@ function campWalkRows(state: GameState, rows: Choice[]): Choice[] {
       label: `Walk to ${to.name}`,
       sub: sap ? `${sap} Sap.` : undefined,
       tone: 'quiet',
-      ...(locked ? { enable: { flag: '__no__' }, locked: ROAD_NOT_NOW } : {}),
+      ...(locked ? { enable: { flag: '__no__' }, locked: to.sceneId === 'ch3:wagon' ? WAGON_WALK_LOCK : ROAD_NOT_NOW } : {}),
       effects: { sap: -sap, goto: to.sceneId },
     })
   }

@@ -25,7 +25,7 @@ const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log
 const row = (s: GameState, id: string) => visibleChoices(s).find((c) => c.id === id)
 const DOORS: DoorId[] = ['prisoner', 'outcast', 'vessel']
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v268'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v268'"), 'build v267')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v267')
 
 // ── 1. The Valerius warning beat ──
 ok(VALERIUS_WARNING === 'Valerius is already on the stone below. Once you drop into the run, there is no time to change your hands.', 'approved warning, word for word')
