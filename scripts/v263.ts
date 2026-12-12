@@ -15,7 +15,7 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v270'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v270'"), 'build v263')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v271'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v271'"), 'build v263')
 
 const OSSUARY_BODY = 'The flagstones tip down into a dry wash. Bleached ribs stick out of the sand like fence posts, and Cartel mile-markers lie snapped and half-buried among them. Boot tracks come in from every direction. Far fewer lead back out.'
 const g = chapterTwoFromCode('outcast')

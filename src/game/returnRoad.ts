@@ -1,4 +1,5 @@
 import { isPressureOverlay } from './hunter'
+import { chapterLinkShowsRim } from './chapterLink'
 import { currentNode, hubMapOf, seenOf } from './map'
 import type { Choice, DoorId, Effect, GameState } from './types'
 import { CHOKE_APPROACH, CH4_FORK_NO_PROMISE_SUB } from './content/ch4Lines'
@@ -87,6 +88,8 @@ export function midChapterOnMaw(state: Pick<GameState, 'flags' | 'chapterId' | '
 
 /** The Map may show a Chapter 1 / Maw / Barrow sheet during a mid-chapter return. */
 export function midChapterAwayMap(state: Pick<GameState, 'flags' | 'chapterId' | 'sceneId' | 'hubId'>): boolean {
+  // v271: the Maw Rim's own sheet, with the chapter-link row, shows once Chapter Two is under way (unless a mid-chapter return is under way).
+  if (chapterLinkShowsRim(state as GameState)) return true
   if (!midChapterTrek(state) || !state.flags.returnAt) return false
   const id = state.sceneId
   if (id.startsWith('maw:') || state.hubId === 'redmaw') return true

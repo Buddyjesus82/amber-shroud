@@ -188,7 +188,7 @@ function Slot({ state, slot, onClear, onMove }: { state: GameState; slot: EquipS
     <div className={`equip-slot${item ? ' filled' : ''}`}>
       <em>{SLOT_LABEL[slot]}</em>
       <strong>
-        {twoHand ? 'Empty' : slot === 'offhand' && id === 'needle_knife' ? 'Parry Blade' : (item?.name ?? 'Empty')}
+        {twoHand ? 'Empty' : (item?.name ?? 'Empty')}
         {stat ? <span className="gear-stat">{stat}</span> : null}
       </strong>
       {item && id && (slot === 'weapon' || slot === 'offhand') && slotsFor(id).length > 1 && onMove ? (

@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperti
 import { HUBS } from '../game/content/catalog'
 import { CH4_MAP_TITLE } from '../game/content/ch4Lines'
 import { ch4MapLocked } from '../game/ch4'
-import { CH2_BACKTRACK, chapterTwoLocked, travelTo } from '../game/engine'
+import { applyEffect, CH2_BACKTRACK, chapterTwoLocked, isChoiceOn, travelTo } from '../game/engine'
+import { chapterLink } from '../game/chapterLink'
 import { pushReportAction } from '../game/reportLog'
 import { adjacency, ch2MapLocked, ch3MapLocked, currentNode, fogged, drawnMap, edgeSap as rawEdgeSap, nodeById } from '../game/map'
 import { midChapterAwayMap, ROAD_SAP } from '../game/returnRoad'
@@ -72,6 +73,8 @@ export function MapSheet({ state, onChange, onClose }: Props) {
             here={here}
             hint={hint}
             onHint={setHint}
+            onChange={onChange}
+            onClose={onClose}
             onTravel={(sceneId) => {
               const next = travelTo(state, sceneId)
               const node = map.nodes.find((n) => n.sceneId === sceneId)
@@ -106,6 +109,8 @@ function HubMapView({
   hint,
   onHint,
   onTravel,
+  onChange,
+  onClose,
 }: {
   state: GameState
   map: HubMapDef
@@ -113,6 +118,8 @@ function HubMapView({
   hint: string | null
   onHint: (s: string | null) => void
   onTravel: (sceneId: string) => void
+  onChange: (s: GameState) => void
+  onClose: () => void
 }) {
   const hereId = here?.id ?? null
   const adjIds = useMemo(
@@ -340,8 +347,39 @@ function HubMapView({
           </span>}
         </div>
       </div>
+      <ChapterLinkRow state={state} onChange={onChange} onClose={onClose} />
       <p className="map-hint" ref={hintEl}>{hint ?? (state.sap <= 2 ? 'Sap is thin. Walks still cost Drops — empty is a crisis.' : `You are at ${here?.name ?? 'an unnamed scrap of ground'}. Tap a connected name.`)}</p>
     </>
+  )
+}
+
+
+/** v271: the chapter-link row, under the scrap and above the hint. */
+function ChapterLinkRow({ state, onChange, onClose }: { state: GameState; onChange: (s: GameState) => void; onClose: () => void }) {
+  const link = chapterLink(state)
+  if (!link) return null
+  const on = isChoiceOn(state, link.enable)
+  return (
+    <div className="choices map-chapter-link">
+      <button
+        type="button"
+        className={`choice quiet${on ? '' : ' locked'}`}
+        disabled={!on}
+        data-chapter-link={link.id}
+        onClick={() => {
+          if (!on) return
+          const next = applyEffect(state, link.effects)
+          pushReportAction({ kind: 'map', id: link.id, label: link.label, from: state.sceneId, to: next.sceneId })
+          onChange(next)
+          onClose()
+        }}
+      >
+        <span className="choice-copy">
+          {link.label}
+          {link.sub ? <small>{link.sub}</small> : null}
+        </span>
+      </button>
+    </div>
   )
 }
 
