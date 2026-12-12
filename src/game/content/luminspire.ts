@@ -46,6 +46,9 @@ export const MARTA_SPEAKER = 'Marta Pryce, toll clerk'
 export const MARTA_ROAD = "'Deeper. Fewer come back each season. The books say otherwise.'"
 export const MARTA_TALLIES = "'The Cartel counts what it wants counted. I just hold the pen.'"
 export const MARTA_TALLIES_NAME = 'Her pen stops over one column, a name scratched out and written back in, smaller. She turns the page before you can read it.'
+// v272: Outline A, the Marta row (Jeramie, pt1383u), word for word.
+export const MARTA_SLIPS_ASK = { label: 'Ask about the slips', sub: 'Torn from a tally book.' }
+export const MARTA_SLIPS = "Her pen stops. 'Same hand as the gate,' she says, and turns the page."
 export const MARTA_TOLL = "She takes it and writes something that isn't your name."
 
 /** v250: the Barrow Causeway (Jeramie, t1275u). Approved lines, word for word. */
@@ -337,6 +340,8 @@ export const chapterThreeScenes: Scene[] = [
       { id: 'ask-road', label: 'Ask about the road', sub: 'Where does the trade road go?', tone: 'quiet', show: { flag: 'martaMet' }, effects: { still: true, flash: MARTA_ROAD } },
       { id: 'ask-tallies', label: 'Ask about the tallies', sub: 'The marks on the gate.', tone: 'quiet', show: { all: [{ flag: 'martaMet' }, { flagUnset: 'martaTalliesSeen' }] }, effects: { still: true, flag: { martaTalliesSeen: true }, flash: `${MARTA_TALLIES}\n\n${MARTA_TALLIES_NAME}` } },
       { id: 'ask-tallies-again', label: 'Ask about the tallies', sub: 'The marks on the gate.', tone: 'quiet', show: { all: [{ flag: 'martaMet' }, { flag: 'martaTalliesSeen' }] }, effects: { still: true, flash: MARTA_TALLIES } },
+      // v272: after the Missing Tallies and Where the Ruts End. Once. She never names the hand.
+      { id: 'ask-slips', label: MARTA_SLIPS_ASK.label, sub: MARTA_SLIPS_ASK.sub, tone: 'quiet', show: { all: [{ flag: 'martaMet' }, { flag: 'readMissingTallies' }, { flag: 'ch4HaulFollowed' }, { flagUnset: 'martaSlipsAsked' }] }, effects: { still: true, flag: { martaSlipsAsked: true }, flash: MARTA_SLIPS } },
       { id: 'pay-toll', label: 'Pay the toll', sub: 'Needs: 1 Scrap.', tone: 'quiet', show: { all: [{ flag: 'martaMet' }, { flagUnset: 'martaTollPaid' }] }, enable: { itemMin: ['scrap', 1] }, locked: 'Needs: 1 Scrap.', effects: { still: true, remove: { scrap: 1 }, flag: { martaTollPaid: true }, flash: MARTA_TOLL } },
       // v250: the way through. One crossing row at a time; after the first crossing it is a plain free walk.
       { id: 'walk-causeway-paid', label: 'Walk the causeway', tone: 'quiet', show: { all: [{ flag: 'martaTollPaid' }, { flagUnset: 'causewayCrossed' }] }, effects: { goto: 'ch3:causeway', flag: { causewayCrossed: true }, flash: CAUSEWAY_PAID } },

@@ -6,6 +6,8 @@ import {
   TOLL_WALK_ON, TURNOFF_BACK, TURNOFF_BODY, TURNOFF_RUTS, UNDER_BACK_RIBS, UNDER_BACK_SLIPS, UNDER_BODY, UNDER_ON, VAT_AROUND, VAT_AROUND_DONE, VAT_BACK, VAT_BODY, VAT_SLIP, WREN_BACK, WREN_BROKEN_BODY, WREN_BROKEN_BUTTON,
   WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
   WREN_WALK_ON_NOTHING,
+  KEY_HUMS, RUTS_BODY, RUTS_ON, RUTS_TALLIES, STACK_BACK, STACK_BODY, STACK_CASK, STACK_CASK_FLASH, STACK_LOOK, STACK_LOOK_FLASH, STACK_TAKE, STACK_TAKEN,
+  UNDER_RUTS, UNDER_TO_RIBS, UNDER_TO_SLIPS,
 } from './ch4Lines'
 import { SPARE_SAP_LOCK } from '../sapLock'
 
@@ -37,6 +39,8 @@ const AFTER_WAIT: Cond = { all: [{ flag: 'maskedSet4' }, { flagUnset: 'maskedHer
 const LOOK_OPEN: Cond = { all: [AFTER_WAIT, { flagUnset: 'ch4StoodLooked' }] }
 const FROM_RIBS: Cond = { flagEq: ['ch4BoneFrom', 'ribs'] }
 const FROM_SLIPS: Cond = { flagEq: ['ch4BoneFrom', 'slips'] }
+/** v272: the cross-walk under the bone opens once the cart ruts have been walked. */
+const RUTS_SEEN: Cond = { flag: 'ch4RutsSeen' }
 
 const base = { kind: 'story' as const, hubId: CH4_HUB, chapterId: 'luminspire' }
 
@@ -161,6 +165,10 @@ export const deepCutsScenes: Scene[] = [
       { id: 'under-lip', label: UNDER_ON.label, sub: UNDER_ON.sub, tone: 'quiet', enable: { sapMin: 1 }, locked: UNDER_ON.sub, effects: { goto: 'ch4:lip', sap: -1 } },
       { id: 'back-ribs', label: UNDER_BACK_RIBS, tone: 'quiet', show: FROM_RIBS, effects: { goto: 'ch4:ribs' } },
       { id: 'back-slips', label: UNDER_BACK_SLIPS, tone: 'quiet', show: FROM_SLIPS, effects: { goto: 'ch4:slips' } },
+      // v272: Outline A. The ruts go on from here, and once walked, the two ends meet under the bone.
+      { id: 'under-ruts', label: UNDER_RUTS.label, sub: UNDER_RUTS.sub, tone: 'quiet', enable: { sapMin: 1 }, locked: UNDER_RUTS.sub, effects: { goto: 'ch4:ruts', sap: -1 } },
+      { id: 'under-to-ribs', label: UNDER_TO_RIBS.label, sub: UNDER_TO_RIBS.sub, tone: 'quiet', show: { all: [RUTS_SEEN, FROM_SLIPS] }, enable: { sapMin: 1 }, locked: UNDER_TO_RIBS.sub, effects: { goto: 'ch4:ribs', sap: -1 } },
+      { id: 'under-to-slips', label: UNDER_TO_SLIPS.label, sub: UNDER_TO_SLIPS.sub, tone: 'quiet', show: { all: [RUTS_SEEN, FROM_RIBS] }, enable: { sapMin: 1 }, locked: UNDER_TO_SLIPS.sub, effects: { goto: 'ch4:slips', sap: -1 } },
     ],
   },
   {
@@ -171,6 +179,31 @@ export const deepCutsScenes: Scene[] = [
     choices: [
       { id: 'lip-look', label: LIP_LOOK.label, sub: LIP_LOOK.sub, tone: 'quiet', effects: { still: true, flash: LIP_LOOK_FLASH } },
       { id: 'back-under', label: LIP_BACK, tone: 'quiet', effects: { goto: 'ch4:under' } },
+    ],
+  },
+  // v272: Outline A, The haul goes on (Jeramie, pt1383u). Quiet ground: no fight, no sighting.
+  {
+    ...base,
+    id: 'ch4:ruts',
+    title: CH4_NODES.ruts.name,
+    body: RUTS_BODY,
+    variants: [{ if: { flag: 'readMissingTallies' }, mode: 'append', body: RUTS_TALLIES }],
+    choices: [
+      { id: 'ruts-on', label: RUTS_ON.label, sub: RUTS_ON.sub, tone: 'quiet', enable: { sapMin: 1 }, locked: RUTS_ON.sub, effects: { goto: 'ch4:stack', sap: -1 } },
+      { id: 'ruts-back', label: LIP_BACK, tone: 'quiet', effects: { goto: 'ch4:under' } },
+    ],
+  },
+  {
+    ...base,
+    id: 'ch4:stack',
+    title: CH4_NODES.stack.name,
+    body: STACK_BODY,
+    variants: [{ if: { item: 'spire_key' }, mode: 'append', body: KEY_HUMS }],
+    choices: [
+      { id: 'stack-take', label: STACK_TAKE.label, sub: STACK_TAKE.sub, tone: 'quiet', show: { flagUnset: 'ch4StackTaken' }, effects: { still: true, add: { scrap: 2, salve: 1 }, flag: { ch4StackTaken: true }, flash: STACK_TAKEN } },
+      { id: 'stack-cask-look', label: STACK_CASK.label, sub: STACK_CASK.sub, tone: 'quiet', show: { flagUnset: 'ch4CaskLooked' }, effects: { still: true, flag: { ch4CaskLooked: true }, flash: STACK_CASK_FLASH } },
+      { id: 'stack-look', label: STACK_LOOK.label, sub: STACK_LOOK.sub, tone: 'quiet', show: { flagUnset: 'ch4StackLooked' }, effects: { still: true, flag: { ch4StackLooked: true }, flash: STACK_LOOK_FLASH } },
+      { id: 'stack-back', label: STACK_BACK, tone: 'quiet', effects: { goto: 'ch4:ruts' } },
     ],
   },
 ]

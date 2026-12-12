@@ -1,4 +1,4 @@
-/** v263: Chapter 4, The Deep Cuts. Eleven nodes, Jeramie's lines word for word, the fork starts the chapter, v262 roads still work. */
+/** v263: Chapter 4, The Deep Cuts. Thirteen nodes, Jeramie's lines word for word, the fork starts the chapter, v262 roads still work. */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { applyEffect, bodyOf, chapterTwoFromCode, interpret, isChoiceOn, sceneOf, sceneProse, travelTo, visibleChoices } from '../src/game/engine.ts'
 import { coverBand, playCoverFile, playCoverKey } from '../src/game/art.ts'
@@ -15,7 +15,7 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v271'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v271'"), 'build v263')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v272'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v272'"), 'build v263')
 
 const OSSUARY_BODY = 'The flagstones tip down into a dry wash. Bleached ribs stick out of the sand like fence posts, and Cartel mile-markers lie snapped and half-buried among them. Boot tracks come in from every direction. Far fewer lead back out.'
 const g = chapterTwoFromCode('outcast')
@@ -106,13 +106,14 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
     ['vat', 'The Vat Post', 'Vat', 'ch4:vat'], ['ribs', 'The Deep Ribs', 'Ribs', 'ch4:ribs'], ['turnoff', 'The Blank Turnoff', 'Turnoff', 'ch4:turnoff'],
     ['haul', 'The Haul Scar', 'Haul Scar', 'ch4:haul'], ['slips', 'The Missing Tallies', 'Tallies', 'ch4:slips'],
     ['under', 'Under the Bone', 'Bone', 'ch4:under'], ['lip', 'The Spire Lip', 'Lip', 'ch4:lip'],
+    ['ruts', 'The Cart Ruts', 'Ruts', 'ch4:ruts'], ['stack', 'Where the Ruts End', 'Ruts End', 'ch4:stack'],
   ]
   for (const [id, name, short, sceneId] of N) {
     const n = m.nodes.find((x) => x.id === id)
     ok(n && n.name === name && n.short === short && n.sceneId === sceneId && m.sceneNode[sceneId] === id, `node ${id}: ${name} / ${short}`)
   }
-  ok(m.nodes.length === 11 && m.nodes.some((n) => n.id === 'cut' && n.sceneId === 'ch3:ossuary') && m.defaultNode === 'cut', 'eleven nodes, the Cut is the door')
-  const E = ['cut-choke', 'choke-toll', 'toll-wren', 'wren-vat', 'vat-ribs', 'cut-turnoff', 'turnoff-haul', 'haul-slips', 'ribs-under', 'slips-under', 'under-lip']
+  ok(m.nodes.length === 13 && m.nodes.some((n) => n.id === 'cut' && n.sceneId === 'ch3:ossuary') && m.defaultNode === 'cut', 'thirteen nodes, the Cut is the door')
+  const E = ['cut-choke', 'choke-toll', 'toll-wren', 'wren-vat', 'vat-ribs', 'cut-turnoff', 'turnoff-haul', 'haul-slips', 'ribs-under', 'slips-under', 'under-lip', 'under-ruts', 'ruts-stack']
   ok(m.edges.length === E.length && E.every((k) => m.edges.some((e) => `${e.a}-${e.b}` === k && e.sap === 1 && !e.oneWay)), 'edges: 1 Sap, both ways')
   ok(L.CH4_MAP_TITLE === 'The Deep Cuts' && readFileSync('src/components/MapSheet.tsx', 'utf8').includes("if (map.hubId === 'deepcuts') return CH4_MAP_TITLE"), 'sheet title: The Deep Cuts')
   ok(m.maw.label === '' && readFileSync('src/components/MapSheet.tsx', 'utf8').includes('!map.maw.label ? null'), 'no new exit label on the sheet')

@@ -1,5 +1,5 @@
 import { isPressureOverlay } from './hunter'
-import type { Choice, Effect, GameState } from './types'
+import type { Choice, Effect, GameState, HubMapNode } from './types'
 
 /**
  * v271: chapter-link rows on the Map sheet (Jeramie, t1375u / t1376u).
@@ -16,6 +16,9 @@ export const LINK_DOWN_APPROACH = 'Walk down to the Approach.'
 export const LINK_BACK_RIM = 'Walk back to the Rim.'
 export const LINK_ON_WAGON = 'Walk on to the Supply Wagon.'
 export const LINK_BACK_RIBS = 'Walk back to the Abyssal Ribs.'
+/** v272: the Map hint on the Abyssal Ribs, which has no pin on its sheet (Jeramie, pt1381u / pt1383u), word for word. */
+export const ABYSSAL_RIBS_HINT = 'You are at the Abyssal Ribs. Tap a connected name.'
+export const ABYSSAL_RIBS_SCENE = 'ch2:ribs'
 
 function onFoot(state: GameState): boolean {
   const f = state.flags
@@ -103,4 +106,12 @@ export function chapterLink(state: GameState): Choice | null {
 /** v271: the Rim sheet is drawn during Chapter Two when the seam-1 row is there, so the footer is reachable. */
 export function chapterLinkShowsRim(state: GameState): boolean {
   return state.sceneId === 'maw:rim' && chapterLink(state)?.id === 'link-approach'
+}
+
+/** The Map sheet's standing hint. Thin Sap wins, then the Abyssal Ribs (v272), then the node you stand on. */
+export const SAP_THIN_HINT = 'Sap is thin. Walks still cost Drops — empty is a crisis.'
+export function mapStandingHint(state: Pick<GameState, 'sap' | 'sceneId'>, here: Pick<HubMapNode, 'name'> | null | undefined): string {
+  if (state.sap <= 2) return SAP_THIN_HINT
+  if (state.sceneId === ABYSSAL_RIBS_SCENE) return ABYSSAL_RIBS_HINT
+  return `You are at ${here?.name ?? 'an unnamed scrap of ground'}. Tap a connected name.`
 }

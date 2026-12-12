@@ -86,6 +86,8 @@ export function ch4MapLocked(state: Pick<GameState, 'flags' | 'sceneId'>, sceneI
   if (state.sceneId === 'ch4:vat' && sceneId === 'ch4:ribs') return true
   // v270: the bone road and the lip stay off the map until the Wait at the Ribs or the Tallies is done.
   if ((sceneId === 'ch4:under' || sceneId === 'ch4:lip') && (!f.maskedSet4 || f.maskedHere)) return true
+  // v272: the cart ruts and where they end, the same.
+  if ((sceneId === 'ch4:ruts' || sceneId === 'ch4:stack') && (!f.maskedSet4 || f.maskedHere)) return true
   return false
 }
 
@@ -126,5 +128,8 @@ export function chapterFourAfter(state: GameState, next: GameState, _fx?: Effect
     if (state.sceneId === 'ch4:slips') f.ch4BoneFrom = 'slips'
   }
   if (next.sceneId === 'ch4:lip') f.ch4LipSeen = true
+  // v272: Outline A. The ruts open the cross-walk under the bone; the end of them is the haul followed (for the Spire lead-in).
+  if (next.sceneId === 'ch4:ruts') f.ch4RutsSeen = true
+  if (next.sceneId === 'ch4:stack') f.ch4HaulFollowed = true
   return next
 }
