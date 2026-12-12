@@ -797,6 +797,8 @@ function applyEffectRaw(state: GameState, fx: Effect): GameState {
   }
   // v218: Clean Passage. Leaving a trader stays roll-free (v89).
   if (!isVendorScene(state.sceneId)) fx = passageCheck(state, fx)
+  // v271: after Chapter Two is done, walking back to the Heart and its end card must not start Chapter Three again.
+  if (state.sceneId === 'ch2:end' && state.flags.chapter2Done && fx.goto === 'ch3:capture') return persist(state)
   // v186: Chapter Two released, the End card's Continue opens it in place (same as the code on that card).
   // v192: always, on any save (chapter2Unlocked set or not), straight onto the Approach. The Siphon comes with it if not had yet.
   if (state.sceneId === CHAPTER_ONE_END && fx.goto === CH2_ENTRY && !fx.flag?.chapter2Unlocked) return applyEffect(state, endCardContinue(state))
