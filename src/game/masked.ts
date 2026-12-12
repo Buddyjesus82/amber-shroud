@@ -75,7 +75,7 @@ const MASKED_QUIET_EXTRA = new Set(['camp:bay', 'thresh:guard', 'thresh:court-gu
 /** v267: the Vessel's Crucible escape, between "Get up" and the Court. No random sighting arriving at or leaving these. */
 export const OPENING_SCENES = new Set(['thresh:crucible-rig', 'thresh:stairs', 'thresh:crucible-stairs', 'thresh:court-guard'])
 
-const MASKED_QUIET_LATE = new Set(['ch2:p-jaws', 'ch2:v-scar', 'ch2:greg-toll', 'ch2:v-greg', 'ch2:o-bounty', 'ch2:o-hermit', 'ch2:survivor', 'ch3:tent', 'ch3:rustvein', 'ch4:toll', 'ch4:wren'])
+const MASKED_QUIET_LATE = new Set(['ch2:p-jaws', 'ch2:v-scar', 'ch2:greg-toll', 'ch2:v-greg', 'ch2:o-bounty', 'ch2:o-hermit', 'ch2:survivor', 'ch3:tent', 'ch3:rustvein', 'ch4:toll', 'ch4:wren', 'ch4:under', 'ch4:lip'])
 /** v264: flow cards he never lands on: the Chapter Two title card, the Bleached Heart lead-in to its end card, and the capture cut into Chapter Three. */
 export const MASKED_FLOW_SCENES: ReadonlySet<string> = new Set(['ch2:gate', 'ch2:heart', 'ch3:capture', 'ch3:wagon'])
 

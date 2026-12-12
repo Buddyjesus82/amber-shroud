@@ -13,7 +13,7 @@ let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 const row = (s: GameState, id: string) => visibleChoices(s).find((c) => c.id === id)
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v269')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v270'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v270'"), 'build v269')
 
 // ── 3. Drop "Marta" from the causeway arrival line (no new words) ──
 ok(CAUSEWAY_PAID === 'Nobody calls out behind you.', 'causeway line is the first sentence only')

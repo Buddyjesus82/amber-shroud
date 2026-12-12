@@ -1,9 +1,9 @@
 import type { Cond, Scene } from '../types'
 import {
   AMBUSH_FIGHT, AMBUSH_INTRO, AMBUSH_KNOT, AMBUSH_KNOT_BUTTON, AMBUSH_KNOT_NOTE, AMBUSH_RUN, CHOKE_APPROACH, CHOKE_BACK, CHOKE_BODY, CHOKE_DOWN, CH4_NODES,
-  HAUL_BACK, HAUL_LOOK, HAUL_RUTS, RIBS_BACK, RIBS_BLIND, RIBS_BLIND_BUTTON, RIBS_END, RIBS_HINT, RIBS_HINT_BUTTON, RIBS_MARKED, RIBS_MARKED_BUTTON, RIBS_THROUGH,
-  SLIPS_AFTER, SLIPS_BACK, SLIPS_BODY, SLIPS_END, SLIPS_LOOK, SLIPS_READ, TOLL_BACK, TOLL_BODY, TOLL_PAID, TOLL_PAY, TOLL_SAY, TOLL_SLIP, TOLL_SLIPPED,
-  TOLL_WALK_ON, TURNOFF_BACK, TURNOFF_BODY, TURNOFF_RUTS, VAT_AROUND, VAT_AROUND_DONE, VAT_BACK, VAT_BODY, VAT_SLIP, WREN_BACK, WREN_BROKEN_BODY, WREN_BROKEN_BUTTON,
+  HAUL_BACK, HAUL_LOOK, HAUL_RUTS, LIP_BACK, LIP_BODY, LIP_LOOK, LIP_LOOK_FLASH, RIBS_BACK, RIBS_BLIND, RIBS_BLIND_BUTTON, RIBS_END, RIBS_HINT, RIBS_HINT_BUTTON, RIBS_MARKED, RIBS_MARKED_BUTTON, RIBS_ON, RIBS_THROUGH,
+  SLIPS_AFTER, SLIPS_BACK, SLIPS_BODY, SLIPS_END, SLIPS_LOOK, SLIPS_ON, SLIPS_READ, STOOD_LOOK, TOLL_BACK, TOLL_BODY, TOLL_PAID, TOLL_PAY, TOLL_SAY, TOLL_SLIP, TOLL_SLIPPED,
+  TOLL_WALK_ON, TURNOFF_BACK, TURNOFF_BODY, TURNOFF_RUTS, UNDER_BACK_RIBS, UNDER_BACK_SLIPS, UNDER_BODY, UNDER_ON, VAT_AROUND, VAT_AROUND_DONE, VAT_BACK, VAT_BODY, VAT_SLIP, WREN_BACK, WREN_BROKEN_BODY, WREN_BROKEN_BUTTON,
   WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
   WREN_WALK_ON_NOTHING,
 } from './ch4Lines'
@@ -31,6 +31,12 @@ const BROKEN: Cond = { flag: 'wrenPromiseBroken' }
 const MARKED: Cond = { flag: 'wrenMarkedRibs' }
 const HINT: Cond = { all: [{ flagUnset: 'wrenMarkedRibs' }, { flag: 'wrenRibHint' }] }
 const BLIND: Cond = { all: [{ flagUnset: 'wrenMarkedRibs' }, { flagUnset: 'wrenRibHint' }] }
+
+/** v270: after the Wait-only "Not yet." block. The look and the walk stay hidden during the block. */
+const AFTER_WAIT: Cond = { all: [{ flag: 'maskedSet4' }, { flagUnset: 'maskedHere' }] }
+const LOOK_OPEN: Cond = { all: [AFTER_WAIT, { flagUnset: 'ch4StoodLooked' }] }
+const FROM_RIBS: Cond = { flagEq: ['ch4BoneFrom', 'ribs'] }
+const FROM_SLIPS: Cond = { flagEq: ['ch4BoneFrom', 'slips'] }
 
 const base = { kind: 'story' as const, hubId: CH4_HUB, chapterId: 'luminspire' }
 
@@ -108,6 +114,8 @@ export const deepCutsScenes: Scene[] = [
       { id: 'ribs-marked', label: RIBS_MARKED_BUTTON.label, sub: RIBS_MARKED_BUTTON.sub, tone: 'quiet', show: { all: [MARKED, { flagUnset: 'ribsThrough' }] }, effects: { still: true, flag: { ribsThrough: true }, flash: `${RIBS_THROUGH}\n\n${RIBS_END}` } },
       { id: 'ribs-hint', label: RIBS_HINT_BUTTON.label, sub: RIBS_HINT_BUTTON.sub, tone: 'quiet', show: { all: [HINT, { flagUnset: 'ribsThrough' }] }, effects: { still: true, flag: { ribsThrough: true }, flash: `${RIBS_THROUGH}\n\n${RIBS_END}` } },
       { id: 'ribs-try', label: RIBS_BLIND_BUTTON.label, sub: RIBS_BLIND_BUTTON.sub, tone: 'danger', show: { all: [BLIND, { flagUnset: 'ribsThrough' }] }, effects: { still: true, ch4: 'gap' } },
+      { id: 'ribs-look', label: STOOD_LOOK.label, sub: STOOD_LOOK.sub, tone: 'quiet', show: LOOK_OPEN, effects: { still: true, ch4: 'stoodLook' } },
+      { id: 'ribs-on', label: RIBS_ON.label, sub: RIBS_ON.sub, tone: 'quiet', show: AFTER_WAIT, enable: { sapMin: 1 }, locked: RIBS_ON.sub, effects: { goto: 'ch4:under', sap: -1 } },
       { id: 'back-vat', label: RIBS_BACK, tone: 'quiet', effects: { goto: 'ch4:vat' } },
     ],
   },
@@ -139,7 +147,30 @@ export const deepCutsScenes: Scene[] = [
     variants: [{ if: { flag: 'readMissingTallies' }, body: `${SLIPS_AFTER}\n\n${SLIPS_END}` }],
     choices: [
       { id: 'slips-read', label: SLIPS_READ.label, sub: SLIPS_READ.sub, tone: 'quiet', show: { flagUnset: 'readMissingTallies' }, effects: { still: true, flag: { readMissingTallies: true }, flash: SLIPS_LOOK } },
+      { id: 'slips-look', label: STOOD_LOOK.label, sub: STOOD_LOOK.sub, tone: 'quiet', show: LOOK_OPEN, effects: { still: true, ch4: 'stoodLook' } },
+      { id: 'slips-on', label: SLIPS_ON.label, sub: SLIPS_ON.sub, tone: 'quiet', show: AFTER_WAIT, enable: { sapMin: 1 }, locked: SLIPS_ON.sub, effects: { goto: 'ch4:under', sap: -1 } },
       { id: 'back-haul', label: SLIPS_BACK, tone: 'quiet', effects: { goto: 'ch4:haul' } },
+    ],
+  },
+  {
+    ...base,
+    id: 'ch4:under',
+    title: CH4_NODES.under.name,
+    body: UNDER_BODY,
+    choices: [
+      { id: 'under-lip', label: UNDER_ON.label, sub: UNDER_ON.sub, tone: 'quiet', enable: { sapMin: 1 }, locked: UNDER_ON.sub, effects: { goto: 'ch4:lip', sap: -1 } },
+      { id: 'back-ribs', label: UNDER_BACK_RIBS, tone: 'quiet', show: FROM_RIBS, effects: { goto: 'ch4:ribs' } },
+      { id: 'back-slips', label: UNDER_BACK_SLIPS, tone: 'quiet', show: FROM_SLIPS, effects: { goto: 'ch4:slips' } },
+    ],
+  },
+  {
+    ...base,
+    id: 'ch4:lip',
+    title: CH4_NODES.lip.name,
+    body: LIP_BODY,
+    choices: [
+      { id: 'lip-look', label: LIP_LOOK.label, sub: LIP_LOOK.sub, tone: 'quiet', effects: { still: true, flash: LIP_LOOK_FLASH } },
+      { id: 'back-under', label: LIP_BACK, tone: 'quiet', effects: { goto: 'ch4:under' } },
     ],
   },
 ]

@@ -269,7 +269,7 @@ export const HUB_MAPS: Record<string, HubMapDef> = {
     hubId: 'deepcuts',
     ready: true,
     width: 100,
-    height: 188,
+    height: 248,
     defaultNode: 'cut',
     blurb: 'Walk only the roads that connect.',
     maw: { x: 92, y: 14, label: '' },
@@ -283,6 +283,8 @@ export const HUB_MAPS: Record<string, HubMapDef> = {
       { id: 'turnoff', name: CH4_NODES.turnoff.name, short: CH4_NODES.turnoff.short, sceneId: 'ch4:turnoff', x: 26, y: 64, labelSide: 'above' },
       { id: 'haul', name: CH4_NODES.haul.name, short: CH4_NODES.haul.short, sceneId: 'ch4:haul', x: 26, y: 102, labelSide: 'above' },
       { id: 'slips', name: CH4_NODES.slips.name, short: CH4_NODES.slips.short, sceneId: 'ch4:slips', x: 26, y: 140, labelSide: 'above' },
+      { id: 'under', name: CH4_NODES.under.name, short: CH4_NODES.under.short, sceneId: 'ch4:under', x: 50, y: 206, labelSide: 'above' },
+      { id: 'lip', name: CH4_NODES.lip.name, short: CH4_NODES.lip.short, sceneId: 'ch4:lip', x: 72, y: 232, labelSide: 'above' },
     ],
     edges: [
       { a: 'cut', b: 'choke', sap: 1 },
@@ -293,6 +295,9 @@ export const HUB_MAPS: Record<string, HubMapDef> = {
       { a: 'cut', b: 'turnoff', sap: 1 },
       { a: 'turnoff', b: 'haul', sap: 1 },
       { a: 'haul', b: 'slips', sap: 1 },
+      { a: 'ribs', b: 'under', sap: 1 },
+      { a: 'slips', b: 'under', sap: 1 },
+      { a: 'under', b: 'lip', sap: 1 },
     ],
     sceneNode: {
       'ch3:ossuary': 'cut',
@@ -304,6 +309,8 @@ export const HUB_MAPS: Record<string, HubMapDef> = {
       'ch4:turnoff': 'turnoff',
       'ch4:haul': 'haul',
       'ch4:slips': 'slips',
+      'ch4:under': 'under',
+      'ch4:lip': 'lip',
     },
   },
   /** v268: the shared Red Maw Approach cluster, every door, before the door's descent sheet. */

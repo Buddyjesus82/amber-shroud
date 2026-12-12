@@ -1810,8 +1810,13 @@ function travelToRaw(state: GameState, sceneId: string): GameState {
     return persist({ ...state, flash: TOO_DRY_TO_WALK })
   }
   // v262: a climb never spends the last Sap.
+  // v270: the bone road and the lip may be walked on the last Sap (Jeramie, t1374u).
+  const boneWalk = state.sceneId === 'ch4:under' || state.sceneId === 'ch4:lip' || sceneId === 'ch4:under' || sceneId === 'ch4:lip'
   const climbTax = midChapterTrek(state) || !!chapterTwoHub(state)
-  if (climbTax && state.sap < gate.sap + 1) {
+  if (boneWalk && state.sap < gate.sap) {
+    return persist({ ...state, flash: TOO_DRY_TO_WALK })
+  }
+  if (climbTax && !boneWalk && state.sap < gate.sap + 1) {
     return persist({ ...state, flash: TOO_DRY_TO_WALK })
   }
   const longClimb = isLongClimb(state.sceneId, sceneId)

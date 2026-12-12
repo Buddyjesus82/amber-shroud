@@ -1,4 +1,4 @@
-/** v263: Chapter 4, The Deep Cuts. Nine nodes, Jeramie's lines word for word, the fork starts the chapter, v262 roads still work. */
+/** v263: Chapter 4, The Deep Cuts. Eleven nodes, Jeramie's lines word for word, the fork starts the chapter, v262 roads still work. */
 import { existsSync, readFileSync, statSync } from 'node:fs'
 import { applyEffect, bodyOf, chapterTwoFromCode, interpret, isChoiceOn, sceneOf, sceneProse, travelTo, visibleChoices } from '../src/game/engine.ts'
 import { coverBand, playCoverFile, playCoverKey } from '../src/game/art.ts'
@@ -15,7 +15,7 @@ let fails = 0
 let checks = 0
 const ok = (c: unknown, m: string) => { checks++; if (!c) { fails++; console.log('FAIL', m) } }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v269'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v269'"), 'build v263')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v270'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v270'"), 'build v263')
 
 const OSSUARY_BODY = 'The flagstones tip down into a dry wash. Bleached ribs stick out of the sand like fence posts, and Cartel mile-markers lie snapped and half-buried among them. Boot tracks come in from every direction. Far fewer lead back out.'
 const g = chapterTwoFromCode('outcast')
@@ -105,13 +105,14 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
     ['choke', 'The Red-Dust Choke', 'Choke', 'ch4:choke'], ['toll', 'The Wash Toll', 'Toll', 'ch4:toll'], ['wren', "Wren's Watch", 'Watch', 'ch4:wren'],
     ['vat', 'The Vat Post', 'Vat', 'ch4:vat'], ['ribs', 'The Deep Ribs', 'Ribs', 'ch4:ribs'], ['turnoff', 'The Blank Turnoff', 'Turnoff', 'ch4:turnoff'],
     ['haul', 'The Haul Scar', 'Haul Scar', 'ch4:haul'], ['slips', 'The Missing Tallies', 'Tallies', 'ch4:slips'],
+    ['under', 'Under the Bone', 'Bone', 'ch4:under'], ['lip', 'The Spire Lip', 'Lip', 'ch4:lip'],
   ]
   for (const [id, name, short, sceneId] of N) {
     const n = m.nodes.find((x) => x.id === id)
     ok(n && n.name === name && n.short === short && n.sceneId === sceneId && m.sceneNode[sceneId] === id, `node ${id}: ${name} / ${short}`)
   }
-  ok(m.nodes.length === 9 && m.nodes.some((n) => n.id === 'cut' && n.sceneId === 'ch3:ossuary') && m.defaultNode === 'cut', 'nine nodes, the Cut is the door')
-  const E = ['cut-choke', 'choke-toll', 'toll-wren', 'wren-vat', 'vat-ribs', 'cut-turnoff', 'turnoff-haul', 'haul-slips']
+  ok(m.nodes.length === 11 && m.nodes.some((n) => n.id === 'cut' && n.sceneId === 'ch3:ossuary') && m.defaultNode === 'cut', 'eleven nodes, the Cut is the door')
+  const E = ['cut-choke', 'choke-toll', 'toll-wren', 'wren-vat', 'vat-ribs', 'cut-turnoff', 'turnoff-haul', 'haul-slips', 'ribs-under', 'slips-under', 'under-lip']
   ok(m.edges.length === E.length && E.every((k) => m.edges.some((e) => `${e.a}-${e.b}` === k && e.sap === 1 && !e.oneWay)), 'edges: 1 Sap, both ways')
   ok(L.CH4_MAP_TITLE === 'The Deep Cuts' && readFileSync('src/components/MapSheet.tsx', 'utf8').includes("if (map.hubId === 'deepcuts') return CH4_MAP_TITLE"), 'sheet title: The Deep Cuts')
   ok(m.maw.label === '' && readFileSync('src/components/MapSheet.tsx', 'utf8').includes('!map.maw.label ? null'), 'no new exit label on the sheet')
@@ -343,7 +344,7 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
 
 // ── 10. Every Chapter 4 scene has its own cover; no road fight on any ──
 {
-  const KEYS: Record<string, string> = { 'ch4:choke': 'choke', 'ch4:toll': 'toll', 'ch4:wren': 'wren', 'ch4:vat': 'vat', 'ch4:ribs': 'ribs', 'ch4:turnoff': 'turnoff', 'ch4:haul': 'haul', 'ch4:slips': 'slips' }
+  const KEYS: Record<string, string> = { 'ch4:choke': 'choke', 'ch4:toll': 'toll', 'ch4:wren': 'wren', 'ch4:vat': 'vat', 'ch4:ribs': 'ribs', 'ch4:turnoff': 'turnoff', 'ch4:haul': 'haul', 'ch4:slips': 'slips', 'ch4:under': 'under', 'ch4:lip': 'lip' }
   const sw = readFileSync('public/sw.js', 'utf8')
   for (const [id, k] of Object.entries(KEYS)) {
     const s = { ...settled(), sceneId: id } as GameState
@@ -369,7 +370,7 @@ const settled = (flags: GameState['flags'] = {}, extra: Partial<GameState> = {})
     const s = calm(applyEffect({ ...base, sceneId: id, hubId: 'barrow' }, {}))
     ok(!roadToMaw(s) && !atCh3ClimbOut(s), `Chapter 4: no climb-out at ${id}`)
   }
-  for (const id of ['ch4:toll', 'ch4:wren', 'ch4:vat', 'ch4:ribs', 'ch4:turnoff', 'ch4:haul', 'ch4:slips']) {
+  for (const id of ['ch4:toll', 'ch4:wren', 'ch4:vat', 'ch4:ribs', 'ch4:turnoff', 'ch4:haul', 'ch4:slips', 'ch4:under', 'ch4:lip']) {
     const s = calm(applyEffect({ ...base, sceneId: id }, {}))
     ok(!roadToMaw(s) && !visibleChoices(s).some((c) => c.effects.goto === 'ch2:approach' || c.effects.goto === 'maw:rim'), `Chapter 4: no climb-out at ${id}`)
   }

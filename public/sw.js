@@ -1,4 +1,4 @@
-const CACHE = 'amber-shroud-v269'
+const CACHE = 'amber-shroud-v270'
 const SCOPE = self.location.pathname.replace(/sw\.js$/, '')
 
 self.addEventListener('install', (event) => {
@@ -37,6 +37,8 @@ self.addEventListener('install', (event) => {
         `${SCOPE}covers/ch4-turnoff.jpg`,
         `${SCOPE}covers/ch4-haul.jpg`,
         `${SCOPE}covers/ch4-slips.jpg`,
+        `${SCOPE}covers/ch4-under.jpg`,
+        `${SCOPE}covers/ch4-lip.jpg`,
         `${SCOPE}covers/sq-sluice-spine.jpg`,
         `${SCOPE}covers/sq-sluice-camp.jpg`,
         `${SCOPE}covers/sq-sluice-thresh.jpg`,

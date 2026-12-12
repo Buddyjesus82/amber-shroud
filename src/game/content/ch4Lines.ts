@@ -67,6 +67,8 @@ export const CH4_NODES = {
   turnoff: { name: 'The Blank Turnoff', short: 'Turnoff' },
   haul: { name: 'The Haul Scar', short: 'Haul Scar' },
   slips: { name: 'The Missing Tallies', short: 'Tallies' },
+  under: { name: 'Under the Bone', short: 'Bone' },
+  lip: { name: 'The Spire Lip', short: 'Lip' },
 } as const
 
 export const CHOKE_BODY = 'The wash drops into red dust thick enough to taste. The walls close in. You hear the cuts before you see them.'
@@ -109,3 +111,16 @@ export const SLIPS_READ = { label: 'Read the slips', sub: 'Torn from a tally boo
 export const SLIPS_AFTER = 'The slips go back into the dust where you found them.'
 export const SLIPS_BACK = 'Back to the Haul Scar'
 export const SLIPS_END = 'The ruts go on past here. Not yet.'
+
+// v270: Outline C, locked word for word (Jeramie, t1374u).
+export const STOOD_LOOK = { label: 'Look where he stood', sub: 'He is already gone.' }
+export const RIBS_ON = { label: 'Go further in', sub: 'Needs: 1 Sap.' }
+export const SLIPS_ON = { label: 'Follow the ruts on', sub: 'Needs: 1 Sap.' }
+export const UNDER_BODY = 'The bone closes over the road. A slit of light waits far ahead, pale as dust.'
+export const UNDER_ON = { label: 'Walk on toward the light', sub: 'Needs: 1 Sap.' }
+export const UNDER_BACK_RIBS = 'Back to the Deep Ribs'
+export const UNDER_BACK_SLIPS = 'Back to the Missing Tallies'
+export const LIP_BODY = 'The cut climbs to a lip of bone. East of the Maw, the sealed face of the Spire. Closed.'
+export const LIP_LOOK = { label: 'Stand and look', sub: 'Too far to touch.' }
+export const LIP_LOOK_FLASH = 'Closed stone, raw as a scar. Whatever opens it is not here.'
+export const LIP_BACK = 'Back under the bone'
