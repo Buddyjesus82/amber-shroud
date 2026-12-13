@@ -69,6 +69,9 @@ export const CH4_NODES = {
   slips: { name: 'The Missing Tallies', short: 'Tallies' },
   under: { name: 'Under the Bone', short: 'Bone' },
   lip: { name: 'The Spire Lip', short: 'Lip' },
+  // v272 (pt1383u).
+  ruts: { name: 'The Cart Ruts', short: 'Ruts' },
+  stack: { name: 'Where the Ruts End', short: 'Ruts End' },
 } as const
 
 export const CHOKE_BODY = 'The wash drops into red dust thick enough to taste. The walls close in. You hear the cuts before you see them.'
@@ -124,3 +127,21 @@ export const LIP_BODY = 'The cut climbs to a lip of bone. East of the Maw, the s
 export const LIP_LOOK = { label: 'Stand and look', sub: 'Too far to touch.' }
 export const LIP_LOOK_FLASH = 'Closed stone, raw as a scar. Whatever opens it is not here.'
 export const LIP_BACK = 'Back under the bone'
+
+// v272: Outline A, The haul goes on. Locked word for word, option 1 on every slot (Jeramie, pt1383u).
+export const UNDER_RUTS = { label: 'Follow the cart ruts', sub: 'Needs: 1 Sap.' }
+export const UNDER_TO_RIBS = { label: 'Walk to the Deep Ribs', sub: 'Needs: 1 Sap.' }
+export const UNDER_TO_SLIPS = { label: 'Walk to the Missing Tallies', sub: 'Needs: 1 Sap.' }
+export const RUTS_BODY = 'The ruts run on under the bone, cut deep for a heavy load. Something raw was dragged along them, and not once.'
+export const RUTS_TALLIES = 'The same run the slips counted. It never went on the books.'
+export const RUTS_ON = { label: 'Follow the ruts down', sub: 'Needs: 1 Sap.' }
+export const STACK_BODY = 'The ruts end in a hollow the wash was never meant to see. Raw amber in slabs, stacked out of the sun. Bone-casks beside them, still sealed.'
+export const STACK_TAKE = { label: 'Take what you can carry', sub: 'Scrap and resin.' }
+export const STACK_TAKEN = 'You break a slab at the seam and pry one cask just enough. Nothing wakes. Scrap +2. Resin Salve +1.'
+export const STACK_CASK = { label: 'Look at the split cask', sub: 'Amber and bone.' }
+export const STACK_CASK_FLASH = 'One cask has split along its seam. Amber has run into the bone and set, the two grown into one.'
+export const STACK_LOOK = { label: 'Look where the ruts point', sub: 'East.' }
+export const STACK_LOOK_FLASH = 'The last ruts bend east. Toward the Maw, and past it.'
+/** The existing Primary Vein line (intoTheMaw.ts), reused verbatim. v272 test checks they match. */
+export const KEY_HUMS = 'The Spire Key hums back.'
+export const STACK_BACK = 'Back up the ruts'

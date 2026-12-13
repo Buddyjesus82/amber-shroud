@@ -37,7 +37,7 @@ const kept = (s: GameState) => {
   return JSON.stringify({ flags: f, hands: s.hands, checkpoint: s.checkpoint ? { ...s.checkpoint, updatedAt: 0 } : null, items: s.items, heat: s.heat })
 }
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v271'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v271'"), 'build v271')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v272'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v272'"), 'build v271')
 
 // Locked lines, verbatim.
 ok(LINK_DOWN_APPROACH === 'Walk down to the Approach.', 'label Rim -> Approach')

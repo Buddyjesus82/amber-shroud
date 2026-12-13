@@ -1757,6 +1757,9 @@ export function chapterTwoLocked(state: Pick<GameState, 'flags'>): boolean {
   return !!state.flags.ch2Started && !state.flags.chapter2Done
 }
 
+/** v270/v272: map walks that may spend the last Sap, like their scene buttons. */
+export const BONE_WALK: ReadonlySet<string> = new Set(['ch4:under', 'ch4:lip', 'ch4:ruts', 'ch4:stack'])
+
 export function travelTo(state: GameState, sceneId: string): GameState {
   return honest(state, travelToRaw(state, sceneId))
 }
@@ -1813,7 +1816,8 @@ function travelToRaw(state: GameState, sceneId: string): GameState {
   }
   // v262: a climb never spends the last Sap.
   // v270: the bone road and the lip may be walked on the last Sap (Jeramie, t1374u).
-  const boneWalk = state.sceneId === 'ch4:under' || state.sceneId === 'ch4:lip' || sceneId === 'ch4:under' || sceneId === 'ch4:lip'
+  // v272: the cart ruts and where they end too (Jeramie, pt1383u).
+  const boneWalk = BONE_WALK.has(state.sceneId) || BONE_WALK.has(sceneId)
   const climbTax = midChapterTrek(state) || !!chapterTwoHub(state)
   if (boneWalk && state.sap < gate.sap) {
     return persist({ ...state, flash: TOO_DRY_TO_WALK })

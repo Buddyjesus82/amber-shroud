@@ -3,7 +3,7 @@ import { HUBS } from '../game/content/catalog'
 import { CH4_MAP_TITLE } from '../game/content/ch4Lines'
 import { ch4MapLocked } from '../game/ch4'
 import { applyEffect, CH2_BACKTRACK, chapterTwoLocked, isChoiceOn, travelTo } from '../game/engine'
-import { chapterLink } from '../game/chapterLink'
+import { chapterLink, mapStandingHint } from '../game/chapterLink'
 import { pushReportAction } from '../game/reportLog'
 import { adjacency, ch2MapLocked, ch3MapLocked, currentNode, fogged, drawnMap, edgeSap as rawEdgeSap, nodeById } from '../game/map'
 import { midChapterAwayMap, ROAD_SAP } from '../game/returnRoad'
@@ -348,7 +348,7 @@ function HubMapView({
         </div>
       </div>
       <ChapterLinkRow state={state} onChange={onChange} onClose={onClose} />
-      <p className="map-hint" ref={hintEl}>{hint ?? (state.sap <= 2 ? 'Sap is thin. Walks still cost Drops — empty is a crisis.' : `You are at ${here?.name ?? 'an unnamed scrap of ground'}. Tap a connected name.`)}</p>
+      <p className="map-hint" ref={hintEl}>{hint ?? mapStandingHint(state, here)}</p>
     </>
   )
 }
