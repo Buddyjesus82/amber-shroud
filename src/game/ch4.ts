@@ -131,5 +131,7 @@ export function chapterFourAfter(state: GameState, next: GameState, _fx?: Effect
   // v272: Outline A. The ruts open the cross-walk under the bone; the end of them is the haul followed (for the Spire lead-in).
   if (next.sceneId === 'ch4:ruts') f.ch4RutsSeen = true
   if (next.sceneId === 'ch4:stack') f.ch4HaulFollowed = true
+  // v273: Outline B. Retriever Ground seen.
+  if (next.sceneId === 'ch4:iron') f.ch4IronSeen = true
   return next
 }

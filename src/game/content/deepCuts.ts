@@ -4,7 +4,8 @@ import {
   HAUL_BACK, HAUL_LOOK, HAUL_RUTS, LIP_BACK, LIP_BODY, LIP_LOOK, LIP_LOOK_FLASH, RIBS_BACK, RIBS_BLIND, RIBS_BLIND_BUTTON, RIBS_END, RIBS_HINT, RIBS_HINT_BUTTON, RIBS_MARKED, RIBS_MARKED_BUTTON, RIBS_ON, RIBS_THROUGH,
   SLIPS_AFTER, SLIPS_BACK, SLIPS_BODY, SLIPS_END, SLIPS_LOOK, SLIPS_ON, SLIPS_READ, STOOD_LOOK, TOLL_BACK, TOLL_BODY, TOLL_PAID, TOLL_PAY, TOLL_SAY, TOLL_SLIP, TOLL_SLIPPED,
   TOLL_WALK_ON, TURNOFF_BACK, TURNOFF_BODY, TURNOFF_RUTS, UNDER_BACK_RIBS, UNDER_BACK_SLIPS, UNDER_BODY, UNDER_ON, VAT_AROUND, VAT_AROUND_DONE, VAT_BACK, VAT_BODY, VAT_SLIP, WREN_BACK, WREN_BROKEN_BODY, WREN_BROKEN_BUTTON,
-  WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
+  WREN_KEPT_AFTER, WREN_KEPT_BODY, WREN_KEPT_BUTTON, WREN_KEPT_SAY, WREN_NOPROMISE_BODY, WREN_NOPROMISE_SAY, WREN_ROAD_WORD, WREN_ROAD_WORD_SAY,
+  IRON_BODY, IRON_LOOK, IRON_LOOK_FLASH, IRON_NAME, IRON_TELL, IRON_TOLD, STACK_EAST, WREN_WORD_ECHO,
   WREN_WALK_ON_NOTHING,
   KEY_HUMS, RUTS_BODY, RUTS_ON, RUTS_TALLIES, STACK_BACK, STACK_BODY, STACK_CASK, STACK_CASK_FLASH, STACK_LOOK, STACK_LOOK_FLASH, STACK_TAKE, STACK_TAKEN,
   UNDER_RUTS, UNDER_TO_RIBS, UNDER_TO_SLIPS,
@@ -30,14 +31,20 @@ const OPEN: Cond = { flag: 'tollOpen' }
 
 const BROKEN: Cond = { flag: 'wrenPromiseBroken' }
 
-const MARKED: Cond = { flag: 'wrenMarkedRibs' }
-const HINT: Cond = { all: [{ flagUnset: 'wrenMarkedRibs' }, { flag: 'wrenRibHint' }] }
-const BLIND: Cond = { all: [{ flagUnset: 'wrenMarkedRibs' }, { flagUnset: 'wrenRibHint' }] }
+// v273: once the promise is broken she is gone. Her mark and her road word are off the ribs too (lockout, no Heat).
+const MARKED: Cond = { all: [{ flag: 'wrenMarkedRibs' }, { not: BROKEN }] }
+const HINT: Cond = { all: [{ flagUnset: 'wrenMarkedRibs' }, { flag: 'wrenRibHint' }, { not: BROKEN }] }
+const BLIND: Cond = { any: [BROKEN, { all: [{ flagUnset: 'wrenMarkedRibs' }, { flagUnset: 'wrenRibHint' }] }] }
 
 /** v270: after the Wait-only "Not yet." block. The look and the walk stay hidden during the block. */
 const AFTER_WAIT: Cond = { all: [{ flag: 'maskedSet4' }, { flagUnset: 'maskedHere' }] }
 const LOOK_OPEN: Cond = { all: [AFTER_WAIT, { flagUnset: 'ch4StoodLooked' }] }
 const FROM_RIBS: Cond = { flagEq: ['ch4BoneFrom', 'ribs'] }
+/** v273: the Deal held and not broken. */
+const PROMISE_HELD: Cond = { all: [{ flag: 'wrenPromise' }, { not: BROKEN }] }
+/** v273: Wren's kept Watch, after the Wait only (the first pass stays as v263/v264 pin it). */
+const KEPT: Cond = { all: [PROMISE_HELD, AFTER_WAIT] }
+const NOT_KEPT: Cond = { not: KEPT }
 const FROM_SLIPS: Cond = { flagEq: ['ch4BoneFrom', 'slips'] }
 /** v272: the cross-walk under the bone opens once the cart ruts have been walked. */
 const RUTS_SEEN: Cond = { flag: 'ch4RutsSeen' }
@@ -81,15 +88,17 @@ export const deepCutsScenes: Scene[] = [
     body: `${WREN_NOPROMISE_BODY}\n\n${WREN_NOPROMISE_SAY}`,
     variants: [
       { if: BROKEN, body: WREN_BROKEN_BODY },
+      { if: KEPT, body: `${WREN_KEPT_BODY}\n\n${WREN_KEPT_SAY}\n\n${WREN_KEPT_AFTER}` },
     ],
     choices: [
       // Wren's Deal only unlocked the Chapter 3 trade road. Everyone buys the road word (and gets the ribs hint) or walks on blind.
       // v265: Buy the road word is the only shop row (the 2-Scrap "Buy a mark for the ribs" row is gone).
       // It grants the ribs hint. The Sap fallback uses the same last-Sap guard as wait/rest/sleep.
-      { id: 'wren-word-scrap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subScrap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { itemMin: ['scrap', 1] }] }, enable: { itemMin: ['scrap', 1] }, locked: WREN_ROAD_WORD.subScrap, effects: { still: true, remove: { scrap: 1 }, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
-      { id: 'wren-word-sap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }, { sapMin: 1 }] }, enable: { sapMin: 2 }, locked: SPARE_SAP_LOCK, effects: { still: true, sap: -1, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
-      { id: 'wren-word-sap-dry', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }, { not: { sapMin: 1 } }] }, enable: { sapMin: 2 }, locked: WREN_ROAD_WORD.subSap, effects: { still: true, sap: -1, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
-      { id: 'wren-walk', label: WREN_WALK_ON_NOTHING.label, sub: WREN_WALK_ON_NOTHING.sub, tone: 'quiet', show: { flagUnset: 'wrenPromiseBroken' }, effects: { goto: 'ch4:vat' } },
+      { id: 'wren-word-scrap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subScrap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, NOT_KEPT, { flagUnset: 'wrenRoadWord' }, { itemMin: ['scrap', 1] }] }, enable: { itemMin: ['scrap', 1] }, locked: WREN_ROAD_WORD.subScrap, effects: { still: true, remove: { scrap: 1 }, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
+      { id: 'wren-word-sap', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, NOT_KEPT, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }, { sapMin: 1 }] }, enable: { sapMin: 2 }, locked: SPARE_SAP_LOCK, effects: { still: true, sap: -1, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
+      { id: 'wren-word-sap-dry', label: WREN_ROAD_WORD.label, sub: WREN_ROAD_WORD.subSap, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, NOT_KEPT, { flagUnset: 'wrenRoadWord' }, { not: { itemMin: ['scrap', 1] } }, { not: { sapMin: 1 } }] }, enable: { sapMin: 2 }, locked: WREN_ROAD_WORD.subSap, effects: { still: true, sap: -1, flag: { wrenRoadWord: true, wrenRibHint: true }, flash: WREN_ROAD_WORD_SAY } },
+      { id: 'wren-walk', label: WREN_WALK_ON_NOTHING.label, sub: WREN_WALK_ON_NOTHING.sub, tone: 'quiet', show: { all: [{ flagUnset: 'wrenPromiseBroken' }, NOT_KEPT] }, effects: { goto: 'ch4:vat' } },
+      { id: 'wren-walk-kept', label: WREN_KEPT_BUTTON.label, sub: WREN_KEPT_BUTTON.sub, tone: 'quiet', show: KEPT, effects: { goto: 'ch4:vat', flag: { wrenMarkedRibs: true } } },
       { id: 'wren-walk-broken', label: WREN_BROKEN_BUTTON.label, sub: WREN_BROKEN_BUTTON.sub, tone: 'quiet', show: BROKEN, effects: { goto: 'ch4:vat' } },
       { id: 'back-toll', label: WREN_BACK, tone: 'quiet', effects: { goto: 'ch4:toll' } },
     ],
@@ -203,7 +212,21 @@ export const deepCutsScenes: Scene[] = [
       { id: 'stack-take', label: STACK_TAKE.label, sub: STACK_TAKE.sub, tone: 'quiet', show: { flagUnset: 'ch4StackTaken' }, effects: { still: true, add: { scrap: 2, salve: 1 }, flag: { ch4StackTaken: true }, flash: STACK_TAKEN } },
       { id: 'stack-cask-look', label: STACK_CASK.label, sub: STACK_CASK.sub, tone: 'quiet', show: { flagUnset: 'ch4CaskLooked' }, effects: { still: true, flag: { ch4CaskLooked: true }, flash: STACK_CASK_FLASH } },
       { id: 'stack-look', label: STACK_LOOK.label, sub: STACK_LOOK.sub, tone: 'quiet', show: { flagUnset: 'ch4StackLooked' }, effects: { still: true, flag: { ch4StackLooked: true }, flash: STACK_LOOK_FLASH } },
+      { id: 'stack-east', label: STACK_EAST.label, sub: STACK_EAST.sub, tone: 'quiet', show: { all: [{ flag: 'ch4StackLooked' }, { flag: 'ch4LipSeen' }] }, enable: { sapMin: 1 }, locked: STACK_EAST.sub, effects: { goto: 'ch4:iron', sap: -1 } },
       { id: 'stack-back', label: STACK_BACK, tone: 'quiet', effects: { goto: 'ch4:ruts' } },
+    ],
+  },
+  // v273: Outline B, Wren's word, paid (Jeramie, pt1388u). Retriever Ground: off the sheet, quiet, no fight, no Heat.
+  {
+    ...base,
+    id: 'ch4:iron',
+    title: IRON_NAME.name,
+    body: IRON_BODY,
+    variants: [{ if: PROMISE_HELD, mode: 'append', body: WREN_WORD_ECHO }],
+    choices: [
+      { id: 'iron-look', label: IRON_LOOK.label, sub: IRON_LOOK.sub, tone: 'quiet', show: { flagUnset: 'ch4IronLooked' }, effects: { still: true, flag: { ch4IronLooked: true }, flash: IRON_LOOK_FLASH } },
+      { id: 'iron-tell', label: IRON_TELL.label, sub: IRON_TELL.sub, tone: 'danger', show: PROMISE_HELD, effects: { still: true, flag: { wrenPromiseBroken: true }, flash: IRON_TOLD } },
+      { id: 'iron-back', label: STACK_BACK, tone: 'quiet', effects: { goto: 'ch4:stack' } },
     ],
   },
 ]
