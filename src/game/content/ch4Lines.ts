@@ -145,3 +145,15 @@ export const STACK_LOOK_FLASH = 'The last ruts bend east. Toward the Maw, and pa
 /** The existing Primary Vein line (intoTheMaw.ts), reused verbatim. v272 test checks they match. */
 export const KEY_HUMS = 'The Spire Key hums back.'
 export const STACK_BACK = 'Back up the ruts'
+
+// v273: Outline B, Wren's word, paid. Locked word for word, option 1 on every slot (Jeramie, pt1388u).
+export const STACK_EAST = { label: 'Follow the last ruts east', sub: 'Needs: 1 Sap.' }
+/** Off the Deep Cuts sheet (no map node): the short name is kept for the record only. */
+export const IRON_NAME = { name: 'Retriever Ground', short: 'Ground' }
+export const IRON_BODY = "Black-iron banners hang from posts driven into the bone, the same as the wagon's. The net did not end at Luminspire."
+/** The existing Chapter 3 line (luminspire.ts CH3_WREN_WORD), reused verbatim. v273 test checks they match. */
+export const WREN_WORD_ECHO = 'You gave Wren your word.'
+export const IRON_LOOK = { label: 'Look along the banners', sub: 'They all face one way.' }
+export const IRON_LOOK_FLASH = 'The banners all face the cut. Whatever this ground keeps, it keeps it looking at the road.'
+export const IRON_TELL = { label: 'Tell them where she waits', sub: 'She will not wait again.' }
+export const IRON_TOLD = 'They write it down. Far back in the wash, the stone she stood on goes cold.'

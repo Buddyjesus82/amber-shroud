@@ -29,7 +29,7 @@ const itemsOf = (s: GameState) => JSON.stringify(s.items)
 const press = (s: GameState, id: string) => applyEffect(s, row(s, id)!.effects)
 const clean = (s: GameState): GameState => ({ ...s, flash: undefined })
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v272'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v272'"), 'build v272')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v273'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v273'"), 'build v272')
 
 // ── Locked lines, word for word (sheet option 1) ──
 ok(L.UNDER_RUTS.label === 'Follow the cart ruts' && L.UNDER_RUTS.sub === 'Needs: 1 Sap.', 'A-01')

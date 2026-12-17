@@ -25,7 +25,7 @@ const ids = (s: GameState) => visibleChoices(s).map((c) => c.id)
 const cover = (s: GameState) => playCoverKey(s, getScene(s.sceneId))
 const heatOf = (s: GameState) => JSON.stringify(s.heat)
 
-ok(readFileSync('src/version.ts', 'utf8').includes("'v272'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v272'"), 'build v270')
+ok(readFileSync('src/version.ts', 'utf8').includes("'v273'") && readFileSync('public/sw.js', 'utf8').includes("'amber-shroud-v273'"), 'build v270')
 
 ok(L.STOOD_LOOK.label === 'Look where he stood' && L.STOOD_LOOK.sub === 'He is already gone.', 'look label locked')
 ok(L.RIBS_ON.label === 'Go further in' && L.RIBS_ON.sub === 'Needs: 1 Sap.', 'ribs walk locked')

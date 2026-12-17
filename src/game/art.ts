@@ -187,6 +187,8 @@ export type CoverKey =
   | 'ch4_lip'
   | 'ch4_ruts'
   | 'ch4_stack'
+  | 'ch4_iron'
+  | 'ch4_wren_gone'
   | 'bone_wash_hunter'
   | 'jodi_tarp'
   | 'beat_escaped'
@@ -423,6 +425,8 @@ const FILES: Record<CoverKey, string> = {
   ch4_lip: 'ch4-lip.jpg',
   ch4_ruts: 'ch4-ruts.jpg',
   ch4_stack: 'ch4-stack.jpg',
+  ch4_iron: 'ch4-iron.jpg',
+  ch4_wren_gone: 'ch4-wren-gone.jpg',
   bone_wash_hunter: 'bone-wash-hunter.jpg',
   jodi_tarp: 'jodi-tarp.jpg',
   beat_escaped: 'beat-escaped.jpg',
@@ -708,6 +712,8 @@ export const COVER_BAND: Record<CoverKey, [number, number]> = {
   ch4_lip: [0.05, 0.8],
   ch4_ruts: [0.05, 0.8],
   ch4_stack: [0.05, 0.8],
+  ch4_iron: [0.05, 0.8],
+  ch4_wren_gone: [0.3, 0.95],
   bone_wash_hunter: [0.05, 0.72],
   jodi_tarp: [0.08, 0.72],
   beat_escaped: [0.06, 0.62],
@@ -986,7 +992,9 @@ export function playCoverKey(state: GameState, scene: Pick<Scene, 'id' | 'art' |
   if (id === 'ch3:end') return 'ch3_ossuary'
   if (CH3_ART[id]) return CH3_ART[id]
   // v263 (branch): Chapter 4 covers.
-  const CH4_ART: Record<string, CoverKey> = { 'ch4:choke': 'ch4_choke', 'ch4:toll': 'ch4_toll', 'ch4:wren': 'ch4_wren', 'ch4:vat': 'ch4_vat', 'ch4:ribs': 'ch4_ribs', 'ch4:turnoff': 'ch4_turnoff', 'ch4:haul': 'ch4_haul', 'ch4:slips': 'ch4_slips', 'ch4:under': 'ch4_under', 'ch4:lip': 'ch4_lip', 'ch4:ruts': 'ch4_ruts', 'ch4:stack': 'ch4_stack' }
+  const CH4_ART: Record<string, CoverKey> = { 'ch4:choke': 'ch4_choke', 'ch4:toll': 'ch4_toll', 'ch4:wren': 'ch4_wren', 'ch4:vat': 'ch4_vat', 'ch4:ribs': 'ch4_ribs', 'ch4:turnoff': 'ch4_turnoff', 'ch4:haul': 'ch4_haul', 'ch4:slips': 'ch4_slips', 'ch4:under': 'ch4_under', 'ch4:lip': 'ch4_lip', 'ch4:ruts': 'ch4_ruts', 'ch4:stack': 'ch4_stack', 'ch4:iron': 'ch4_iron' }
+  // v273: the Watch with her gone shows the empty stone (no person).
+  if (id === 'ch4:wren' && state.flags.wrenPromiseBroken) return 'ch4_wren_gone'
   if (CH4_ART[id]) return CH4_ART[id]
   // v245: Kaelen's and Varro's side-quest spots.
   const SQ_ART: Record<string, CoverKey> = { 'spine:sq-sluice': 'sq_sluice_spine', 'camp:sq-sluice': 'sq_sluice_camp', 'thresh:sq-sluice': 'sq_sluice_thresh', 'maw:sq-chute': 'sq_chute', 'maw:sq-beacon': 'sq_beacon', 'ch3:sq-culvert': 'sq_culvert', 'ch3:sq-seam': 'sq_seam', 'ch3:sq-drywell': 'sq_drywell' }
